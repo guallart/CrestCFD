@@ -46,6 +46,10 @@ class Cell {
 		this->id = id;
 	}
 
+	double pressure() const {
+		return U.pressure(center.z);
+	}
+
 	void build(const std::vector<Face> &faces) {
 		volume = 0.0;
 		center = Vertex(0.0, 0.0, 0.0);

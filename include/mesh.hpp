@@ -5,9 +5,11 @@
 #include "face.hpp"
 #include "vertex.hpp"
 
+#include <algorithm>
 #include <format>
 #include <iomanip>
 #include <iostream>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -31,13 +33,20 @@
 
 class Mesh {
   private:
+	std::vector<Cell> cells;
 	Mesh() {}
 
   public:
 	std::vector<Vertex> vertices;
 	std::vector<Face> faces;
-	std::vector<Cell> cells;
+	size_t cellCount;
 	double dx, dy, dz;
+
+	auto getCells() const {
+		return cells | std::views::filter([](const Cell &c) {
+				   return c.type == CellType::Normal;
+			   });
+	}
 
 	static Mesh RegularMesh() {
 		Mesh mesh;
@@ -137,6 +146,7 @@ class Mesh {
 
 		// Create Internal Cells
 		mesh.cells.resize(Nx * Ny * Nz);
+		mesh.cellCount = Nx * Ny * Nz;
 
 		for (size_t k = 0; k < Nz; ++k) {
 			for (size_t j = 0; j < Ny; ++j) {
@@ -241,5 +251,11 @@ class Mesh {
 		}
 
 		return mesh;
+	}
+
+	void initAtmosphericEquilibrium() {
+		for (auto &cell : cells) {
+			cell.U.setToEquilibrium(cell.center.z);
+		}
 	}
 };
