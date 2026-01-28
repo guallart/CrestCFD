@@ -9,9 +9,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <set>
 #include <string>
-#include <vector>
 
 // Assuming your classes (Mesh, Cell, Face, Vertex) are defined or included here
 
@@ -35,22 +33,16 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 		file << v.x << " " << v.y << " " << v.z << "\n";
 	}
 
-	std::vector<std::vector<size_t>> cellNodeConnectivity;
-	cellNodeConnectivity.reserve(mesh.cells.size());
-
 	size_t totalListSize = 0;
-
 	for (const auto &cell : mesh.cells) {
-		std::vector<size_t> nodes = cell.verticesIdx;
-		totalListSize += (1 + nodes.size());
-		cellNodeConnectivity.push_back(std::move(nodes));
+		totalListSize += (1 + cell.verticesIdx.size());
 	}
 
 	file << "\nCELLS " << mesh.cells.size() << " " << totalListSize << "\n";
 
-	for (const auto &nodes : cellNodeConnectivity) {
-		file << nodes.size();
-		for (size_t nodeIdx : nodes) {
+	for (const auto &cell : mesh.cells) {
+		file << cell.verticesIdx.size();
+		for (size_t nodeIdx : cell.verticesIdx) {
 			file << " " << nodeIdx;
 		}
 		file << "\n";
@@ -58,8 +50,8 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 
 	file << "\nCELL_TYPES " << mesh.cells.size() << "\n";
 
-	for (const auto &nodes : cellNodeConnectivity) {
-		size_t n = nodes.size();
+	for (const auto &cell : mesh.cells) {
+		size_t n = cell.verticesIdx.size();
 		if (n == 4) {
 			file << "10\n"; // VTK_TETRA
 		} else if (n == 8) {
