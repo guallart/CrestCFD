@@ -13,10 +13,14 @@ struct Conserved {
 
 	double pressure(double z) const {
 		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
-		double pressure =
-			(GAMMA - 1.0) * (E - kineticEnergy - rho * GRAVITY * z);
+		double potentialEnergy = rho * GRAVITY * z;
+		return (GAMMA - 1.0) * (E - kineticEnergy - potentialEnergy);
+	}
 
-		return pressure;
+	double energy(double z, double pressure) const {
+		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
+		double potentialEnergy = rho * GRAVITY * z;
+		return pressure / (GAMMA - 1.0) + kineticEnergy + potentialEnergy;
 	}
 
 	void setToEquilibrium(double z) {
@@ -24,19 +28,19 @@ struct Conserved {
 		constexpr double g = GRAVITY;
 		constexpr double T0 = TEMPERATURE_SEA_LEVEL;
 		constexpr double p0 = PRESSURE_SEA_LEVEL;
-		constexpr double cv = CALORIFIC_CAPACITY_V;
-		constexpr double alpha = TEMPERATURE_LAPSE_RATE;
+		constexpr double lapseFactor = ((GAMMA - 1.0) / GAMMA) * (g / (R * T0));
+		constexpr double rho0 = p0 / (R * T0);
 
-		double T = T0 + (alpha * z);
-		double exponent = -g / (alpha * R);
-		double p = p0 * std::pow(T / T0, exponent);
+		double base = 1.0 - (lapseFactor * z);
+		double p = p0 * std::pow(base, GAMMA / (GAMMA - 1.0));
+		double internalEnergy = p / (GAMMA - 1.0);
+		double potentialEnergy = rho * g * z;
 
-		E = rho * cv * T + rho * g * z;
-		rho = p / (R * T);
-
+		rho = rho0 * std::pow(base, 1.0 / (GAMMA - 1.0));
 		ru = 0.0;
 		rv = 0.0;
 		rw = 0.0;
+		E = internalEnergy + potentialEnergy;
 	}
 
 	void add(const Conserved &other) {
