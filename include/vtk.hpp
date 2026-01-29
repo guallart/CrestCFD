@@ -3,7 +3,7 @@
 #include "cell.hpp"
 #include "face.hpp"
 #include "mesh.hpp"
-#include "vertex.hpp"
+#include "vector.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -32,13 +32,13 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 	}
 
 	size_t totalListSize = 0;
-	for (const auto &cell : mesh.getCells()) {
+	for (const auto &cell : mesh.cells) {
 		totalListSize += (1 + cell.verticesIdx.size());
 	}
 
 	file << "\nCELLS " << mesh.cellCount << " " << totalListSize << "\n";
 
-	for (const auto &cell : mesh.getCells()) {
+	for (const auto &cell : mesh.cells) {
 		file << cell.verticesIdx.size();
 		for (size_t nodeIdx : cell.verticesIdx) {
 			file << " " << nodeIdx;
@@ -48,7 +48,7 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 
 	file << "\nCELL_TYPES " << mesh.cellCount << "\n";
 
-	for (const auto &cell : mesh.getCells()) {
+	for (const auto &cell : mesh.cells) {
 		size_t n = cell.verticesIdx.size();
 		if (n == 4) {
 			file << "10\n"; // VTK_TETRA
@@ -65,24 +65,24 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 
 	file << "SCALARS CellID int 1\n";
 	file << "LOOKUP_TABLE default\n";
-	for (const auto &cell : mesh.getCells()) {
+	for (const auto &cell : mesh.cells) {
 		file << cell.id << "\n";
 	}
 
 	file << "SCALARS CellType int 1\n";
 	file << "LOOKUP_TABLE default\n";
-	for (const auto &cell : mesh.getCells()) {
+	for (const auto &cell : mesh.cells) {
 		file << (cell.type == CellType::Ghost ? 1 : 0) << "\n";
 	}
 
 	file << "SCALARS Volume double 1\n";
 	file << "LOOKUP_TABLE default\n";
-	for (const auto &cell : mesh.getCells()) {
+	for (const auto &cell : mesh.cells) {
 		file << cell.volume << "\n";
 	}
 
 	file << "VECTORS Velocity double\n";
-	for (const auto &cell : mesh.getCells()) {
+	for (const auto &cell : mesh.cells) {
 		double u = cell.U.ru / cell.U.rho;
 		double v = cell.U.rv / cell.U.rho;
 		double w = cell.U.rw / cell.U.rho;
@@ -91,13 +91,13 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 
 	file << "SCALARS Energy double 1\n";
 	file << "LOOKUP_TABLE default\n";
-	for (const auto &cell : mesh.getCells()) {
+	for (const auto &cell : mesh.cells) {
 		file << cell.U.E << "\n";
 	}
 
 	file << "SCALARS Pressure double 1\n";
 	file << "LOOKUP_TABLE default\n";
-	for (const auto &cell : mesh.getCells()) {
+	for (const auto &cell : mesh.cells) {
 		file << cell.pressure() << "\n";
 	}
 

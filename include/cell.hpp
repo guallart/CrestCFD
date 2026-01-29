@@ -2,7 +2,7 @@
 
 #include "conserved.hpp"
 #include "face.hpp"
-#include "vertex.hpp"
+#include "vector.hpp"
 #include <vector>
 
 /*
@@ -27,13 +27,16 @@ enum class CellType { Normal, Ghost };
 
 class Cell {
   public:
-	mutable size_t id;
+	size_t i, j, k;
+	size_t id;
 	std::vector<size_t> facesIdx;
 	std::vector<size_t> verticesIdx;
+	std::vector<size_t> neighboursIdx;
 	double volume;
 	double volumeInv;
-	Vertex center;
-	CellType type = CellType::Normal;
+	double groundHeight;
+	Vector center;
+	CellType type = CellType::Ghost;
 	Conserved U;
 
 	Cell() {}
@@ -42,17 +45,13 @@ class Cell {
 		facesIdx.push_back(id);
 	}
 
-	void setId(size_t id) const {
-		this->id = id;
-	}
-
 	double pressure() const {
 		return U.pressure(center.z);
 	}
 
 	void build(const std::vector<Face> &faces) {
 		volume = 0.0;
-		center = Vertex(0.0, 0.0, 0.0);
+		center = Vector(0.0, 0.0, 0.0);
 		verticesIdx.clear();
 		verticesIdx.reserve(8);
 
@@ -66,14 +65,14 @@ class Cell {
 			return ii + jj * (Nx + 1) + kk * (Nx + 1) * (Ny + 1);
 		};
 
-		verticesIdx.push_back(idxV(i, j, k));       // v0
-		verticesIdx.push_back(idxV(i+1, j, k));     // v1
-		verticesIdx.push_back(idxV(i+1, j+1, k));   // v2
-		verticesIdx.push_back(idxV(i, j+1, k));     // v3
-		verticesIdx.push_back(idxV(i, j, k+1));     // v4
-		verticesIdx.push_back(idxV(i+1, j, k+1));   // v5
-		verticesIdx.push_back(idxV(i+1, j+1, k+1)); // v6
-		verticesIdx.push_back(idxV(i, j+1, k+1));   // v7
+		verticesIdx.push_back(idxV(i, j, k));			  // v0
+		verticesIdx.push_back(idxV(i + 1, j, k));		  // v1
+		verticesIdx.push_back(idxV(i + 1, j + 1, k));	  // v2
+		verticesIdx.push_back(idxV(i, j + 1, k));		  // v3
+		verticesIdx.push_back(idxV(i, j, k + 1));		  // v4
+		verticesIdx.push_back(idxV(i + 1, j, k + 1));	  // v5
+		verticesIdx.push_back(idxV(i + 1, j + 1, k + 1)); // v6
+		verticesIdx.push_back(idxV(i, j + 1, k + 1));	  // v7
 
 		for (size_t fId : facesIdx) {
 			Face face = faces[fId];
@@ -90,7 +89,7 @@ class Cell {
 		Cell ghost;
 		ghost.id = id;
 		ghost.type = CellType::Ghost;
-		ghost.center = Vertex(0.0, 0.0, 0.0);
+		ghost.center = Vector(0.0, 0.0, 0.0);
 		ghost.volume = 0.0;
 		ghost.volumeInv = 0.0;
 		ghost.verticesIdx.clear();
