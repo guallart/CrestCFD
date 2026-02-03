@@ -1,6 +1,8 @@
 #pragma once
 
 #include "vector.hpp"
+#include <algorithm>
+#include <functional>
 #include <vector>
 
 enum class FaceType { Interior, Terrain, Inlet, Sky };
@@ -10,15 +12,15 @@ class Face {
 	Face() {}
 
   public:
-	size_t id;
+	mutable size_t id;
 	Vector normal;
 	Vector center;
 	std::vector<size_t> vertexIdx;
 	double area;
 	double areaInv;
 	FaceType type = FaceType::Interior;
-	size_t cellL;
-	size_t cellR;
+	int cellL;
+	int cellR;
 
 	Face(const Vector &v0, const Vector &v1, const Vector &v2) {
 		Vector u = v1 - v0;
@@ -32,9 +34,7 @@ class Face {
 		normal.normalize();
 	}
 
-	Face(const Vector &v0, const Vector &v1, const Vector &v2,
-		 const Vector &v3) {
-
+	Face(const Vector &v0, const Vector &v1, const Vector &v2, const Vector &v3) {
 		Vector u = v1 - v0;
 		Vector v = v2 - v0;
 		Vector w = v3 - v0;
@@ -48,4 +48,36 @@ class Face {
 		normal = normal1;
 		normal.normalize();
 	}
+
+	void setId(size_t newId) const {
+		id = newId;
+	}
+
+	bool operator==(const Face &other) const {
+		if (vertexIdx.size() != other.vertexIdx.size())
+			return false;
+
+		std::vector<size_t> thisSorted = vertexIdx;
+		std::vector<size_t> otherSorted = other.vertexIdx;
+
+		std::sort(thisSorted.begin(), thisSorted.end());
+		std::sort(otherSorted.begin(), otherSorted.end());
+
+		return thisSorted == otherSorted;
+	}
 };
+
+namespace std {
+template <> struct hash<Face> {
+	size_t operator()(const Face &f) const {
+		std::vector<size_t> sortedIdx = f.vertexIdx;
+		std::sort(sortedIdx.begin(), sortedIdx.end());
+
+		size_t seed = 0;
+		for (size_t id : sortedIdx) {
+			seed ^= std::hash<size_t>{}(id) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+		}
+		return seed;
+	}
+};
+} // namespace std

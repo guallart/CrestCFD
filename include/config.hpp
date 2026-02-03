@@ -3,14 +3,6 @@
 #define CFL 0.5
 #define GAMMA 1.4
 
-#define Nx 10
-#define Ny 10
-#define Nz 5
-
-#define Lx 1000000.0
-#define Ly 1000000.0
-#define Lz 500000.0
-
 #define DENSITY_LAPSE_RATE -0.0013
 #define TEMPERATURE_LAPSE_RATE -0.0065
 #define UNIVERSAL_GAS_CONSTANT 8.31432

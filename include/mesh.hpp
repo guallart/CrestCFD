@@ -41,154 +41,122 @@ class Mesh {
 	std::vector<Vector> vertices;
 	std::vector<Face> faces;
 	std::vector<Cell> cells;
-	double dx, dy, dz;
+	double dx, dy;
+	double Lx, Ly;
+	size_t Nx, Ny;
 
-	static inline size_t idx(size_t i, size_t j, size_t k) {
+	inline size_t idx(size_t i, size_t j, size_t k) {
 		return i + j * Nx + k * Nx * Ny;
 	}
 
-	static Mesh FlatTerrainMesh(const Terrain &terrain,
-								std::vector<double> heights) {
+	static Mesh TerrainMesh(const Terrain &terrain, std::vector<double> heights) {
 		Mesh mesh;
 
-		std::sort(heights.begin(), heights.end(), std::greater<double>());
+		mesh.Lx = terrain.Lx;
+		mesh.Ly = terrain.Ly;
+		mesh.Nx = terrain.Nx;
+		mesh.Ny = terrain.Ny;
+
+		size_t Nx = terrain.Nx;
+		size_t Ny = terrain.Ny;
+		size_t Nz = heights.size();
+
+		double dx = terrain.dx;
+		double dy = terrain.dy;
+
+		std::sort(heights.begin(), heights.end(), std::less<double>());
 		std::vector<size_t> zCount(Nx * Ny, 0);
 
-		mesh.dx = Lx / Nx;
-		mesh.dy = Ly / Ny;
-		mesh.dz = Lz / Nz;
-		mesh.cells.assign(Nx * Ny * Nz, Cell());
+		mesh.dx = terrain.dx;
+		mesh.dy = terrain.dy;
+		mesh.cells.reserve(Nx * Ny * Nz);
 		mesh.vertices.reserve((Nx + 1) * (Ny + 1) * (Nz + 1));
 
+		size_t cellCount = 0;
+		std::unordered_set<Face> facesSet;
 		std::unordered_set<Vector> verticesSet;
 
-		// create cells
 		for (size_t j = 0; j < Ny - 1; ++j) {
 			for (size_t i = 0; i < Nx - 1; ++i) {
 
-				double h00 = terrain.getElevation(i, j);
-				double h10 = terrain.getElevation(i + 1, j);
-				double h01 = terrain.getElevation(i, j + 1);
-				double h11 = terrain.getElevation(i + 1, j + 1);
+				double h0 = terrain.getElevation(i, j);
+				double h1 = terrain.getElevation(i + 1, j);
+				double h4 = terrain.getElevation(i, j + 1);
+				double h5 = terrain.getElevation(i + 1, j + 1);
 
-				double minHeight = std::min({h00, h10, h01, h11});
-				double avgHeight = (h00 + h10 + h01 + h11) / 4.0;
+				double minHeight = std::min({h0, h1, h4, h5});
+				auto validHeights = heights | std::views::filter([minHeight](auto z) { return z > minHeight; });
+				std::vector<double> zLevels(validHeights.begin(), validHeights.end());
+				if (zLevels.empty())
+					continue;
 
-				auto validHeights = heights | std::views::take_while(
-												  [minHeight](const auto &z) {
-													  return z >= minHeight;
-												  });
+				for (size_t k = 0; k < zLevels.size(); ++k) {
+					double z_top = zLevels[k];
+					double z_bot = (k == 0) ? minHeight : zLevels[k - 1];
 
-				size_t currentZCount = std::ranges::distance(validHeights);
-				zCount[i + Nx * j] = currentZCount;
+					bool touchesTerrain = h0 >= z_bot || h1 >= z_bot || h4 >= z_bot || h5 >= z_bot;
 
-				for (size_t k = 0; k < currentZCount - 1; ++k) {
-					Vector p00 = terrain.getPoint(i, j);
-					Vector p10 = terrain.getPoint(i + 1, j);
-					Vector p01 = terrain.getPoint(i, j + 1);
-					Vector p11 = terrain.getPoint(i + 1, j + 1);
+					double z0 = touchesTerrain ? h0 : z_bot;
+					double z1 = touchesTerrain ? h1 : z_bot;
+					double z4 = touchesTerrain ? h4 : z_bot;
+					double z5 = touchesTerrain ? h5 : z_bot;
 
-					double z_top = heights[k];
-					double z_bot = heights[k + 1];
+					Vector v0 = Vector(i * dx, j * dy, z0);
+					Vector v1 = Vector((i + 1) * dx, j * dy, z1);
+					Vector v2 = Vector((i + 1) * dx, j * dy, z_top);
+					Vector v3 = Vector(i * dx, j * dy, z_top);
+					Vector v4 = Vector(i * dx, (j + 1) * dy, z4);
+					Vector v5 = Vector((i + 1) * dx, (j + 1) * dy, z5);
+					Vector v6 = Vector((i + 1) * dx, (j + 1) * dy, z_top);
+					Vector v7 = Vector(i * dx, (j + 1) * dy, z_top);
 
-					Vector p0 =
-						mesh.insertVertex({p00.x, p00.y, z_bot}, verticesSet);
-					Vector p1 =
-						mesh.insertVertex({p10.x, p10.y, z_bot}, verticesSet);
-					Vector p2 =
-						mesh.insertVertex({p10.x, p10.y, z_top}, verticesSet);
-					Vector p3 =
-						mesh.insertVertex({p00.x, p00.y, z_top}, verticesSet);
-					Vector p4 =
-						mesh.insertVertex({p01.x, p01.y, z_bot}, verticesSet);
-					Vector p5 =
-						mesh.insertVertex({p11.x, p11.y, z_bot}, verticesSet);
-					Vector p6 =
-						mesh.insertVertex({p11.x, p11.y, z_top}, verticesSet);
-					Vector p7 =
-						mesh.insertVertex({p01.x, p01.y, z_top}, verticesSet);
+					Vector p0 = mesh.getOrAddVertex(v0, verticesSet);
+					Vector p1 = mesh.getOrAddVertex(v1, verticesSet);
+					Vector p2 = mesh.getOrAddVertex(v2, verticesSet);
+					Vector p3 = mesh.getOrAddVertex(v3, verticesSet);
+					Vector p4 = mesh.getOrAddVertex(v4, verticesSet);
+					Vector p5 = mesh.getOrAddVertex(v5, verticesSet);
+					Vector p6 = mesh.getOrAddVertex(v6, verticesSet);
+					Vector p7 = mesh.getOrAddVertex(v7, verticesSet);
 
-					Cell cell;
-					cell.id = idx(i, j, k);
-					cell.i = i;
-					cell.j = j;
-					cell.k = k;
-					cell.groundHeight = avgHeight;
-					cell.volume =
-						(p10.x - p00.x) * (p01.y - p00.y) * (z_top - z_bot);
-					cell.volumeInv = 1.0 / cell.volume;
-					cell.verticesIdx = {p0.id, p1.id, p2.id, p3.id,
-										p4.id, p5.id, p6.id, p7.id};
-					cell.type = CellType::Normal;
+					auto registerFace = [&](Face tempFace) -> size_t {
+						Face &globalFace = mesh.getOrAddFace(tempFace, facesSet);
 
-					mesh.cells[cell.id] = std::move(cell);
-				}
-			}
-		}
-
-		// create faces
-		for (size_t j = 0; j < Ny - 1; ++j) {
-			for (size_t i = 0; i < Nx - 1; ++i) {
-				for (size_t k = 0; k < zCount[i + Nx * j]; ++k) {
-					Cell &cell = mesh.cells[idx(i, j, k)];
-					if (cell.type != CellType::Normal)
-						continue;
-
-					const auto &v = cell.verticesIdx;
-					auto createFace = [&](const std::vector<size_t> &v_indices,
-										  FaceType default_type,
-										  bool is_boundary, size_t neigh_id) {
-						Face face(mesh.vertices[v[v_indices[0]]],
-								  mesh.vertices[v[v_indices[1]]],
-								  mesh.vertices[v[v_indices[2]]],
-								  mesh.vertices[v[v_indices[3]]]);
-						face.cellL = cell.id;
-
-						if (is_boundary) {
-							face.type = default_type;
-							face.cellR = 0; // No neighbor
+						if (globalFace.cellL == -1) {
+							globalFace.cellL = cellCount;
 						} else {
-							face.type = FaceType::Interior;
-							face.cellR = neigh_id;
+							globalFace.cellR = cellCount;
 						}
-						return face;
+
+						return globalFace.id;
 					};
 
-					// --- Top Wall ---
-					bool isBoundary = (k == 0);
-					size_t upNeigh = idx(i, j, k - 1);
-					mesh.faces.push_back(createFace({3, 7, 6, 2}, FaceType::Sky,
-													isBoundary, upNeigh));
+					Cell cell;
+					cell.id = cellCount;
+					cell.type = CellType::Normal;
 
-					// --- South Wall ---
-					isBoundary = (j == 0);
-					size_t southNeigh = idx(i, j - 1, k);
-					mesh.faces.push_back(createFace(
-						{3, 2, 1, 0}, FaceType::Inlet, isBoundary, southNeigh));
+					size_t f_top = registerFace({p3, p2, p6, p7});
+					size_t f_north = registerFace({p4, p5, p6, p7});
+					size_t f_south = registerFace({p0, p1, p2, p3});
+					size_t f_east = registerFace({p1, p2, p6, p5});
+					size_t f_west = registerFace({p0, p3, p7, p4});
 
-					// --- West Wall ---
-					isBoundary = (i == 0);
-					size_t westNeigh = idx(i - 1, j, k);
-					mesh.faces.push_back(createFace(
-						{0, 4, 7, 3}, FaceType::Inlet, isBoundary, westNeigh));
+					cell.groundHeight = (h0 + h1 + h4 + h5) / 4.0;
+					cell.verticesIdx = {p0.id, p1.id, p2.id, p3.id, p4.id, p5.id, p6.id, p7.id};
 
-					// --- Bottom Wall ---
-					isBoundary = (k == zCount[i + Nx * j] - 1);
-					size_t lowNeigh = idx(i, j, k + 1);
-					mesh.faces.push_back(createFace(
-						{0, 1, 5, 4}, FaceType::Terrain, isBoundary, lowNeigh));
+					if (k == 0 && touchesTerrain) {
+						size_t f_b1 = registerFace({p0, p1, p5});
+						size_t f_b2 = registerFace({p0, p5, p4});
+						cell.facesIdx = {f_top, f_north, f_south, f_east, f_west, f_b1, f_b2};
+					} else {
+						size_t f_bot = registerFace({p0, p1, p5, p4});
+						cell.facesIdx = {f_top, f_north, f_south, f_east, f_west, f_bot};
+					}
 
-					// --- North Wall ---
-					isBoundary = (j == Ny - 2);
-					size_t northNeigh = idx(i, j + 1, k);
-					mesh.faces.push_back(createFace(
-						{4, 5, 6, 7}, FaceType::Inlet, isBoundary, northNeigh));
+					cell.build(mesh.faces);
 
-					// --- East Wall ---
-					isBoundary = (i == Nx - 2);
-					size_t eastNeigh = idx(i + 1, j, k);
-					mesh.faces.push_back(createFace(
-						{1, 2, 6, 5}, FaceType::Inlet, isBoundary, eastNeigh));
+					mesh.cells.push_back(cell);
+					cellCount++;
 				}
 			}
 		}
@@ -203,15 +171,32 @@ class Mesh {
 	}
 
   private:
-	Vector insertVertex(const Vector &vec,
-						std::unordered_set<Vector> &verticesSet) {
-		auto [it, inserted] = verticesSet.insert(vec);
+	Vector getOrAddVertex(const Vector &vec, std::unordered_set<Vector> &verticesSet) {
+		auto [v, inserted] = verticesSet.insert(vec);
 
 		if (inserted) {
-			it->setId(vertices.size());
-			vertices.push_back(*it);
+			v->setId(vertices.size());
+			vertices.push_back(*v);
 		}
 
-		return *it;
+		return *v;
+	}
+
+	Face &getOrAddFace(const Face &face, std::unordered_set<Face> &facesSet) {
+		auto [iter, inserted] = facesSet.insert(face);
+
+		if (inserted) {
+			Face newFace = *iter;
+			newFace.setId(faces.size());
+
+			newFace.cellL = -1;
+			newFace.cellR = -1;
+
+			faces.push_back(newFace);
+			return faces.back();
+		} else {
+			size_t existingId = iter->id;
+			return faces[existingId];
+		}
 	}
 };

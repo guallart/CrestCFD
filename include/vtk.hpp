@@ -36,7 +36,7 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 		totalListSize += (1 + cell.verticesIdx.size());
 	}
 
-	file << "\nCELLS " << mesh.cellCount << " " << totalListSize << "\n";
+	file << "\nCELLS " << mesh.cells.size() << " " << totalListSize << "\n";
 
 	for (const auto &cell : mesh.cells) {
 		file << cell.verticesIdx.size();
@@ -46,7 +46,7 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 		file << "\n";
 	}
 
-	file << "\nCELL_TYPES " << mesh.cellCount << "\n";
+	file << "\nCELL_TYPES " << mesh.cells.size() << "\n";
 
 	for (const auto &cell : mesh.cells) {
 		size_t n = cell.verticesIdx.size();
@@ -61,7 +61,7 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 		}
 	}
 
-	file << "\nCELL_DATA " << mesh.cellCount << "\n";
+	file << "\nCELL_DATA " << mesh.cells.size() << "\n";
 
 	file << "SCALARS CellID int 1\n";
 	file << "LOOKUP_TABLE default\n";

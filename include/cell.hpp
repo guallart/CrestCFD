@@ -3,6 +3,7 @@
 #include "conserved.hpp"
 #include "face.hpp"
 #include "vector.hpp"
+#include <stdexcept>
 #include <vector>
 
 /*
@@ -27,7 +28,6 @@ enum class CellType { Normal, Ghost };
 
 class Cell {
   public:
-	size_t i, j, k;
 	size_t id;
 	std::vector<size_t> facesIdx;
 	std::vector<size_t> verticesIdx;
@@ -50,51 +50,34 @@ class Cell {
 	}
 
 	void build(const std::vector<Face> &faces) {
-		volume = 0.0;
-		center = Vector(0.0, 0.0, 0.0);
-		verticesIdx.clear();
-		verticesIdx.reserve(8);
+		type = CellType::Normal;
+		
+		Vector basePoint(0, 0, 0);
+		for (size_t fIdx : facesIdx) {
+			basePoint = basePoint + faces[fIdx].center;
+		}
+		basePoint = basePoint / static_cast<double>(facesIdx.size());
 
-		// Calculate i, j, k from cell id
-		size_t k = id / (Nx * Ny);
-		size_t j = (id % (Nx * Ny)) / Nx;
-		size_t i = (id % (Nx * Ny)) % Nx;
+		Vector weightedCenterSum(0, 0, 0);
+		double totalVolume = 0.0;
 
-		// Add vertices in specific order: v0, v1, v2, v3, v4, v5, v6, v7
-		auto idxV = [](size_t ii, size_t jj, size_t kk) -> size_t {
-			return ii + jj * (Nx + 1) + kk * (Nx + 1) * (Ny + 1);
-		};
+		for (size_t fIdx : facesIdx) {
+			const Face &f = faces[fIdx];
 
-		verticesIdx.push_back(idxV(i, j, k));			  // v0
-		verticesIdx.push_back(idxV(i + 1, j, k));		  // v1
-		verticesIdx.push_back(idxV(i + 1, j + 1, k));	  // v2
-		verticesIdx.push_back(idxV(i, j + 1, k));		  // v3
-		verticesIdx.push_back(idxV(i, j, k + 1));		  // v4
-		verticesIdx.push_back(idxV(i + 1, j, k + 1));	  // v5
-		verticesIdx.push_back(idxV(i + 1, j + 1, k + 1)); // v6
-		verticesIdx.push_back(idxV(i, j + 1, k + 1));	  // v7
+			Vector r = f.center - basePoint;
+			double direction = (static_cast<size_t>(f.cellL) == id) ? 1.0 : -1.0;
+			double vPyramid = (r.dot(f.normal * direction) * f.area) / 3.0;
 
-		for (size_t fId : facesIdx) {
-			Face face = faces[fId];
-			volume += face.center.dot(face.normal) * face.area;
-			center.add(face.center);
+			Vector cPyramid = (f.center * 0.75) + (basePoint * 0.25);
+
+			weightedCenterSum = weightedCenterSum + (cPyramid * vPyramid);
+			totalVolume += vPyramid;
 		}
 
-		volume /= 3.0;
-		volumeInv = (volume != 0.0) ? 1.0 / volume : 0.0;
-		center.div(faces.size());
+		volume = std::abs(totalVolume);
+		volumeInv = 1.0 / volume;
+		center = weightedCenterSum / totalVolume;
 	}
-
-	static Cell createGhost(size_t id) {
-		Cell ghost;
-		ghost.id = id;
-		ghost.type = CellType::Ghost;
-		ghost.center = Vector(0.0, 0.0, 0.0);
-		ghost.volume = 0.0;
-		ghost.volumeInv = 0.0;
-		ghost.verticesIdx.clear();
-		return ghost;
-	};
 
 	bool operator==(const Cell &other) const {
 		return id == other.id;
