@@ -3,6 +3,7 @@
 #include "conserved.hpp"
 #include "face.hpp"
 #include "vector.hpp"
+#include <cmath>
 #include <stdexcept>
 #include <vector>
 
@@ -41,42 +42,29 @@ class Cell {
 
 	Cell() {}
 
-	void addFaceId(size_t id) {
-		facesIdx.push_back(id);
-	}
-
 	double pressure() const {
 		return U.pressure(center.z);
 	}
 
-	void build(const std::vector<Face> &faces) {
+	void build(const std::vector<Vector> &vertices, const std::vector<Face> &faces) {
 		type = CellType::Normal;
-		
-		Vector basePoint(0, 0, 0);
-		for (size_t fIdx : facesIdx) {
-			basePoint = basePoint + faces[fIdx].center;
+
+		Vector sumCenters(0, 0, 0);
+		for (size_t vIdx : verticesIdx) {
+			sumCenters = sumCenters + vertices[vIdx];
 		}
-		basePoint = basePoint / static_cast<double>(facesIdx.size());
+		center = sumCenters / static_cast<double>(verticesIdx.size());
 
-		Vector weightedCenterSum(0, 0, 0);
-		double totalVolume = 0.0;
-
+		volume = 0.0;
 		for (size_t fIdx : facesIdx) {
 			const Face &f = faces[fIdx];
-
-			Vector r = f.center - basePoint;
+			Vector r = f.center - center;
 			double direction = (static_cast<size_t>(f.cellL) == id) ? 1.0 : -1.0;
-			double vPyramid = (r.dot(f.normal * direction) * f.area) / 3.0;
-
-			Vector cPyramid = (f.center * 0.75) + (basePoint * 0.25);
-
-			weightedCenterSum = weightedCenterSum + (cPyramid * vPyramid);
-			totalVolume += vPyramid;
+			volume += (r.dot(f.normal) * direction * f.area);
 		}
 
-		volume = std::abs(totalVolume);
-		volumeInv = 1.0 / volume;
-		center = weightedCenterSum / totalVolume;
+		volume /= 3.0;
+		volumeInv = (volume > 1e-12) ? 1.0 / volume : 0.0;
 	}
 
 	bool operator==(const Cell &other) const {
@@ -90,4 +78,4 @@ template <> struct hash<Cell> {
 		return f.id;
 	}
 };
-} // namespace std
+}

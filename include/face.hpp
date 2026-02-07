@@ -2,6 +2,7 @@
 
 #include "vector.hpp"
 #include <algorithm>
+#include <format>
 #include <functional>
 #include <vector>
 
@@ -19,10 +20,10 @@ class Face {
 	double area;
 	double areaInv;
 	FaceType type = FaceType::Interior;
-	int cellL;
-	int cellR;
+	mutable int cellL;
+	mutable int cellR;
 
-	Face(const Vector &v0, const Vector &v1, const Vector &v2) {
+	Face(const Vector &v0, const Vector &v1, const Vector &v2) : cellL(-1), cellR(-1) {
 		Vector u = v1 - v0;
 		Vector v = v2 - v0;
 
@@ -30,27 +31,33 @@ class Face {
 		vertexIdx = {v0.id, v1.id, v2.id};
 		normal = u.cross(v);
 		area = 0.5 * normal.norm();
-		areaInv = 1.0 / area;
+		areaInv = (area > 1e-12) ? 1.0 / area : 0.0;
 		normal.normalize();
 	}
 
-	Face(const Vector &v0, const Vector &v1, const Vector &v2, const Vector &v3) {
-		Vector u = v1 - v0;
-		Vector v = v2 - v0;
-		Vector w = v3 - v0;
-		Vector normal1 = u.cross(v);
-		Vector normal2 = u.cross(w);
+	Face(const Vector &v0, const Vector &v1, const Vector &v2, const Vector &v3) : cellL(-1), cellR(-1) {
+		Vector diag1 = v2 - v0;
+		Vector diag2 = v3 - v1;
+		Vector crossProd = diag1.cross(diag2);
 
-		area = 0.5 * (normal1.norm() + normal2.norm());
-		areaInv = 1.0 / area;
+		area = 0.5 * crossProd.norm();
+		areaInv = (area > 1e-12) ? 1.0 / area : 0.0;
+		normal = crossProd;
+		normal.normalize();
 		center = (v0 + v1 + v2 + v3) * 0.25;
 		vertexIdx = {v0.id, v1.id, v2.id, v3.id};
-		normal = normal1;
-		normal.normalize();
 	}
 
 	void setId(size_t newId) const {
 		id = newId;
+	}
+
+	void setCellL(int cellId) {
+		cellL = cellId;
+	}
+
+	void setCellR(int cellId) {
+		cellR = cellId;
 	}
 
 	bool operator==(const Face &other) const {
