@@ -2,7 +2,9 @@
 
 #include "conserved.hpp"
 #include "face.hpp"
+#include "gradients.hpp"
 #include "vector.hpp"
+
 #include <cmath>
 #include <stdexcept>
 #include <vector>
@@ -37,13 +39,15 @@ class Cell {
 	double volumeInv;
 	double groundHeight;
 	Vector center;
-	CellType type = CellType::Ghost;
+	CellType type;
 	Conserved U;
+	Gradients grads;
+	size_t innerCellIdx; // only for ghost cells
 
 	Cell() {}
 
-	double pressure() const {
-		return U.pressure(center.z);
+	double getPressure() const {
+		return U.getPressure(center.z);
 	}
 
 	void build(const std::vector<Vector> &vertices, const std::vector<Face> &faces) {
@@ -65,6 +69,46 @@ class Cell {
 
 		volume /= 3.0;
 		volumeInv = (volume > 1e-12) ? 1.0 / volume : 0.0;
+	}
+
+	void setTerrainCondition(const Cell &inner, const Vector normal) {
+		Vector vInner = Vector(inner.U.ru, inner.U.rv, inner.U.rw) / inner.U.rho;
+		Vector vGhost = vInner - 2.0 * vInner.dot(normal) * normal;
+
+		U.rho = inner.U.rho;
+		U.ru = inner.U.rho * vGhost.x;
+		U.rv = inner.U.rho * vGhost.y;
+		U.rw = inner.U.rho * vGhost.z;
+
+		double pInner = inner.getPressure();
+		U.E = U.getEnergy(center.z, pInner);
+	}
+
+	void setInletCondition(const Vector &velocityIn) {
+		U.setToEquilibriumAtmosphere(center.z);
+
+		U.ru = U.rho * velocityIn.x;
+		U.rv = U.rho * velocityIn.y;
+		U.rw = U.rho * velocityIn.z;
+
+		double kineticEnergy = 0.5 * U.rho * velocityIn.normSq();
+		U.E += kineticEnergy;
+	}
+
+	void setOutletCondition(const Cell &inner) {
+		U.rho = inner.U.rho;
+
+		Vector vInner = Vector(inner.U.ru, inner.U.rv, inner.U.rw) / inner.U.rho;
+		U.ru = U.rho * vInner.x;
+		U.rv = U.rho * vInner.y;
+		U.rw = U.rho * vInner.z;
+
+		double pInner = inner.getPressure();
+		U.E = U.getEnergy(center.z, pInner);
+	}
+
+	void setSkyCondition() {
+		U.setToEquilibriumAtmosphere(center.z);
 	}
 
 	bool operator==(const Cell &other) const {

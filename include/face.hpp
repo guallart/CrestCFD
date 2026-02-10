@@ -1,12 +1,13 @@
 #pragma once
 
 #include "vector.hpp"
+
 #include <algorithm>
 #include <format>
 #include <functional>
 #include <vector>
 
-enum class FaceType { Interior, Terrain, Inlet, Sky };
+enum class FaceType { Interior, Terrain, Inlet, Outlet, Sky };
 
 class Face {
   private:
@@ -20,10 +21,13 @@ class Face {
 	double area;
 	double areaInv;
 	FaceType type = FaceType::Interior;
-	mutable int cellL;
-	mutable int cellR;
+	mutable size_t cellL;
+	mutable size_t cellR;
+	Conserved UL;
+	Conserved UR;
+	Conserved flux;
 
-	Face(const Vector &v0, const Vector &v1, const Vector &v2) : cellL(-1), cellR(-1) {
+	Face(const Vector &v0, const Vector &v1, const Vector &v2) : cellL(0), cellR(0) {
 		Vector u = v1 - v0;
 		Vector v = v2 - v0;
 
@@ -87,4 +91,4 @@ template <> struct hash<Face> {
 		return seed;
 	}
 };
-} // namespace std
+}

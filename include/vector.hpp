@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <vector>
 
 class Vector {
@@ -9,63 +10,72 @@ class Vector {
 	double x, y, z;
 	mutable size_t id;
 
-	Vector() : x(0.0), y(0.0), z(0.0), id(-1) {}
-	Vector(const Vector &v) : x(v.x), y(v.y), z(v.z), id(v.id) {}
-	Vector(double x, double y, double z, size_t id = -1)
-		: x(x), y(y), z(z), id(id) {}
+	static constexpr size_t ID_NONE = std::numeric_limits<size_t>::max();
+
+	Vector() : x(0.0), y(0.0), z(0.0), id(ID_NONE) {}
+
+	Vector(double x, double y, double z, size_t id = ID_NONE) : x(x), y(y), z(z), id(id) {}
+
+	Vector(const Vector &v) = default;
 
 	void setId(size_t newId) const {
 		id = newId;
 	}
 
-	Vector &operator=(const Vector &v) {
-		x = v.x;
-		y = v.y;
-		z = v.z;
-		id = v.id;
-		return *this;
+	friend Vector operator+(Vector lhs, const Vector &rhs) {
+		lhs += rhs;
+		return lhs;
 	}
 
-	void add(const Vector &v) {
+	friend Vector operator-(Vector lhs, const Vector &rhs) {
+		lhs -= rhs;
+		return lhs;
+	}
+
+	friend Vector operator*(Vector lhs, double s) {
+		lhs *= s;
+		return lhs;
+	}
+
+	friend Vector operator*(double s, Vector rhs) {
+		rhs *= s;
+		return rhs;
+	}
+
+	friend Vector operator/(Vector lhs, double s) {
+		lhs /= s;
+		return lhs;
+	}
+
+	Vector &operator=(const Vector &v) = default;
+
+	Vector &operator+=(const Vector &v) {
 		x += v.x;
 		y += v.y;
 		z += v.z;
+		return *this;
 	}
 
-	void sub(const Vector &v) {
+	Vector &operator-=(const Vector &v) {
 		x -= v.x;
 		y -= v.y;
 		z -= v.z;
+		return *this;
 	}
 
-	void mul(double scalar) {
-		x *= scalar;
-		y *= scalar;
-		z *= scalar;
+	Vector &operator*=(double s) {
+		x *= s;
+		y *= s;
+		z *= s;
+		return *this;
 	}
 
-	void div(double scalar) {
-		if (scalar != 0) {
-			x /= scalar;
-			y /= scalar;
-			z /= scalar;
-		}
-	}
-
-	Vector operator+(const Vector &v) const {
-		return {x + v.x, y + v.y, z + v.z};
-	}
-
-	Vector operator-(const Vector &v) const {
-		return {x - v.x, y - v.y, z - v.z};
-	}
-
-	Vector operator*(const double a) const {
-		return {x * a, y * a, z * a};
-	}
-
-	Vector operator/(const double a) const {
-		return {x / a, y / a, z / a};
+	Vector &operator/=(double s) {
+		double invS = 1.0 / s;
+		x *= invS;
+		y *= invS;
+		z *= invS;
+		return *this;
 	}
 
 	double dot(const Vector &v) const {
@@ -73,7 +83,7 @@ class Vector {
 	}
 
 	Vector cross(const Vector &v) const {
-		return {y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x};
+		return Vector(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x, ID_NONE);
 	}
 
 	double normSq() const {
@@ -85,29 +95,40 @@ class Vector {
 	}
 
 	void normalize() {
-		double n = norm();
-		if (n > 0)
-			div(n);
+		double n = normSq();
+		if (n > 1.0e-16) {
+			double invNorm = 1.0 / std::sqrt(n);
+			x *= invNorm;
+			y *= invNorm;
+			z *= invNorm;
+		}
 	}
 
 	friend std::ostream &operator<<(std::ostream &os, const Vector &v) {
-		os << "ID[" << v.id << "]: (" << v.x << ", " << v.y << ", " << v.z
-		   << ")";
+		if (v.id == ID_NONE)
+			os << "(" << v.x << ", " << v.y << ", " << v.z << ")";
+		else
+			os << "ID[" << v.id << "]:(" << v.x << ", " << v.y << ", " << v.z << ")";
 		return os;
 	}
 
 	bool operator==(const Vector &other) const {
 		return x == other.x && y == other.y && z == other.z;
 	}
+
+	bool operator!=(const Vector &other) const {
+		return !(*this == other);
+	}
 };
 
 namespace std {
 template <> struct hash<Vector> {
 	size_t operator()(const Vector &v) const {
+		// Basic hash combination
 		size_t h1 = hash<double>{}(v.x);
 		size_t h2 = hash<double>{}(v.y);
 		size_t h3 = hash<double>{}(v.z);
 		return h1 ^ (h2 << 1) ^ (h3 << 2);
 	}
 };
-}
+} // namespace std

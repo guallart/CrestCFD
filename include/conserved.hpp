@@ -1,6 +1,8 @@
 #pragma once
 
 #include "config.hpp"
+#include "vector.hpp"
+
 #include <cmath>
 #include <iostream>
 
@@ -8,22 +10,33 @@ struct Conserved {
 	double rho, ru, rv, rw, E;
 
 	Conserved() : rho(0.0), ru(0.0), rv(0.0), rw(0.0), E(0.0) {}
-	Conserved(double rho, double ru, double rv, double rw, double E)
-		: rho(rho), ru(ru), rv(rv), rw(rw), E(E) {}
+	Conserved(double rho, double ru, double rv, double rw, double E) : rho(rho), ru(ru), rv(rv), rw(rw), E(E) {}
 
-	double pressure(double z) const {
+	inline double getPressure(double z) const {
 		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
 		double potentialEnergy = rho * GRAVITY * z;
 		return (GAMMA - 1.0) * (E - kineticEnergy - potentialEnergy);
 	}
 
-	double energy(double z, double pressure) const {
+	inline double getEnergy(double z, double pressure) const {
 		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
 		double potentialEnergy = rho * GRAVITY * z;
 		return pressure / (GAMMA - 1.0) + kineticEnergy + potentialEnergy;
 	}
 
-	void setToEquilibrium(double z) {
+	inline double getSpeedOfSound(double z) const {
+		return std::sqrt(GAMMA * getPressure(z) / rho);
+	}
+
+	inline double getSpeedOfSoundFromPressure(double pressure) const {
+		return std::sqrt(GAMMA * pressure / rho);
+	}
+
+	inline double getVelocityMagSq() const {
+		return (ru * ru + rv * rv + rw * rw) / (rho * rho);
+	}
+
+	void setToEquilibriumAtmosphere(double z) {
 		constexpr double R = UNIVERSAL_GAS_CONSTANT / AIR_MOLAR_MASS;
 		constexpr double g = GRAVITY;
 		constexpr double T0 = TEMPERATURE_SEA_LEVEL;
@@ -43,56 +56,76 @@ struct Conserved {
 		E = internalEnergy + potentialEnergy;
 	}
 
-	void add(const Conserved &other) {
-		rho += other.rho;
-		ru += other.ru;
-		rv += other.rv;
-		rw += other.rw;
-		E += other.E;
+	friend Conserved operator+(Conserved lhs, const Conserved &rhs) {
+		lhs += rhs;
+		return lhs;
 	}
 
-	void sub(const Conserved &other) {
-		rho -= other.rho;
-		ru -= other.ru;
-		rv -= other.rv;
-		rw -= other.rw;
-		E -= other.E;
+	friend Conserved operator-(Conserved lhs, const Conserved &rhs) {
+		lhs -= rhs;
+		return lhs;
 	}
 
-	void mul(double scalar) {
-		rho *= scalar;
-		ru *= scalar;
-		rv *= scalar;
-		rw *= scalar;
-		E *= scalar;
+	friend Conserved operator*(Conserved lhs, double s) {
+		lhs *= s;
+		return lhs;
 	}
 
-	void div(double scalar) {
-		if (scalar != 0) {
-			rho /= scalar;
-			ru /= scalar;
-			rv /= scalar;
-			rw /= scalar;
-			E /= scalar;
-		}
+	friend Conserved operator*(double s, Conserved rhs) {
+		rhs *= s;
+		return rhs;
 	}
 
-	Conserved operator+(const Conserved &v) const {
-		return {rho + v.rho, ru + v.ru, rv + v.rv, rw + v.rw, E + v.E};
+	friend Conserved operator/(Conserved lhs, double s) {
+		lhs /= s;
+		return lhs;
 	}
 
-	Conserved operator-(const Conserved &v) const {
-		return {rho - v.rho, ru - v.ru, rv - v.rv, rw - v.rw, E - v.E};
+	Conserved &operator=(const Conserved &v) = default;
+
+	Conserved &operator+=(const Conserved &v) {
+		rho += v.rho;
+		ru += v.ru;
+		rv += v.rv;
+		rw += v.rw;
+		E += v.E;
+		return *this;
+	}
+
+	Conserved &operator-=(const Conserved &v) {
+		rho -= v.rho;
+		ru -= v.ru;
+		rv -= v.rv;
+		rw -= v.rw;
+		E -= v.E;
+		return *this;
+	}
+
+	Conserved &operator*=(double s) {
+		rho *= s;
+		ru *= s;
+		rv *= s;
+		rw *= s;
+		E *= s;
+		return *this;
+	}
+
+	Conserved &operator/=(double s) {
+		double invS = 1.0 / s;
+		rho *= invS;
+		ru *= invS;
+		rv *= invS;
+		rw *= invS;
+		E *= invS;
+		return *this;
 	}
 
 	bool operator==(const Conserved &other) const {
-		return rho == other.rho && ru == other.ru && rv == other.rv &&
-			   rw == other.rw && E == other.E;
+		return rho == other.rho && ru == other.ru && rv == other.rv && rw == other.rw && E == other.E;
 	}
 
 	friend std::ostream &operator<<(std::ostream &os, const Conserved &v) {
-		os << "[" << v.rho << ", " << v.ru << ", " << v.rv << ", " << v.rw
-		   << ", " << v.E << "]";
+		os << "[" << v.rho << ", " << v.ru << ", " << v.rv << ", " << v.rw << ", " << v.E << "]";
 		return os;
 	}
 };

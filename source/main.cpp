@@ -1,6 +1,7 @@
 #include "config.hpp"
 #include "math.hpp"
 #include "mesh.hpp"
+#include "mesh_builder.hpp"
 #include "vtk.hpp"
 
 #include <cassert>
@@ -25,8 +26,8 @@ int main() {
 	double minHeight = 0.0;
 	double maxHeight = 30.0;
 
-	std::vector<double> heights = linspace(minHeight, maxHeight, Nz + 1);
-	Mesh mesh = Mesh::RegularMesh(Nx, Ny, Lx, Ly, heights);
+	std::vector<double> heights = quadspace(minHeight, maxHeight, Nz + 1);
+	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
 	mesh.initAtmosphericEquilibrium();
 
 	saveToVtk(mesh, "./outputs/mesh_output.vtk");

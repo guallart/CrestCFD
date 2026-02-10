@@ -1,22 +1,44 @@
-#include <vector>
 #include <iostream>
+#include <vector>
 
-template <typename T>
-std::vector<T> linspace(T start, T end, size_t num) {
-    std::vector<T> result;
-    
-    if (num == 0) return result;
-    if (num == 1) {
-        result.push_back(start);
-        return result;
-    }
+template <typename T> std::vector<T> linspace(T start, T end, size_t num) {
+	std::vector<T> result;
 
-    result.reserve(num);
-    T step = (end - start) / static_cast<T>(num - 1);
+	if (num == 0)
+		return result;
+	if (num == 1) {
+		result.push_back(start);
+		return result;
+	}
 
-    for (size_t i = 0; i < num; ++i) {
-        result.push_back(start + static_cast<T>(i) * step);
-    }
+	result.reserve(num);
+	T step = (end - start) / static_cast<T>(num - 1);
 
-    return result;
+	for (size_t i = 0; i < num; ++i) {
+		result.push_back(start + static_cast<T>(i) * step);
+	}
+
+	return result;
+}
+
+template <typename T> std::vector<T> quadspace(T start, T end, size_t num) {
+	std::vector<T> result;
+
+	if (num == 0)
+		return result;
+	if (num == 1) {
+		result.push_back(start);
+		return result;
+	}
+
+	result.reserve(num);
+	T range = end - start;
+
+	for (size_t i = 0; i < num; ++i) {
+		T t = static_cast<T>(i) / static_cast<T>(num - 1);
+		T quadratic_t = t * t;
+		result.push_back(start + quadratic_t * range);
+	}
+
+	return result;
 }
