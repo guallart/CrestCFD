@@ -3,6 +3,7 @@
 #include "cell.hpp"
 #include "conserved.hpp"
 #include "face.hpp"
+#include "profiles.hpp"
 #include "mesh.hpp"
 
 class Solver {
@@ -128,8 +129,8 @@ class Solver {
 				if (f.type == FaceType::Interior) {
 					continue;
 				} else if (f.type == FaceType::Inlet) {
-					Vector velocity(0.0, 0.0, 0.0);
-					ghost.setInletCondition(velocity);
+					Vector velocityIn = getInletVelocityProfile(f.center);
+					ghost.setInletCondition(velocityIn);
 				} else if (f.type == FaceType::Outlet) {
 					const Cell &inner = mesh.cells[ghost.innerCellIdx];
 					ghost.setOutletCondition(inner);
