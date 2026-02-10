@@ -104,8 +104,8 @@ class Solver {
 			Vector vR = Vector(f.UR.ru, f.UR.rv, f.UR.rw) / f.UR.rho;
 			double vnL = vL.dot(f.normal);
 			double vnR = vR.dot(f.normal);
-			double pressureR = f.UR.getPressure(f.center.z);
-			double pressureL = f.UL.getPressure(f.center.z);
+			double pressureR = f.UR.getPressure();
+			double pressureL = f.UL.getPressure();
 			double cL = f.UL.getSpeedOfSoundFromPressure(pressureL);
 			double cR = f.UR.getSpeedOfSoundFromPressure(pressureR);
 			double Smax = std::max(vnL + cL, vnR + cR);

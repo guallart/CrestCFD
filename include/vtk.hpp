@@ -96,7 +96,7 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 	file << "SCALARS Pressure double 1\n";
 	file << "LOOKUP_TABLE default\n";
 	for (const auto &cell : mesh.getCells()) {
-		file << cell.getPressure() << "\n";
+		file << cell.U.getPressure() << "\n";
 	}
 
 	file.close();

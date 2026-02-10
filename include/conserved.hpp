@@ -12,18 +12,23 @@ struct Conserved {
 	Conserved() : rho(0.0), ru(0.0), rv(0.0), rw(0.0), E(0.0) {}
 	Conserved(double rho, double ru, double rv, double rw, double E) : rho(rho), ru(ru), rv(rv), rw(rw), E(E) {}
 
-	inline double getPressure(double z) const {
+	inline double getPressure() const {
 		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
 		return (GAMMA - 1.0) * (E - kineticEnergy);
 	}
 
-	inline double getEnergy(double z, double pressure) const {
+	inline double getEnergy(double pressure) const {
 		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
 		return pressure / (GAMMA - 1.0) + kineticEnergy;
 	}
 
-	inline double getSpeedOfSound(double z) const {
-		return std::sqrt(GAMMA * getPressure(z) / rho);
+	inline double getEnergy() const {
+		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
+		return getPressure() / (GAMMA - 1.0) + kineticEnergy;
+	}
+
+	inline double getSpeedOfSound() const {
+		return std::sqrt(GAMMA * getPressure() / rho);
 	}
 
 	inline double getSpeedOfSoundFromPressure(double pressure) const {

@@ -46,10 +46,6 @@ class Cell {
 
 	Cell() {}
 
-	double getPressure() const {
-		return U.getPressure(center.z);
-	}
-
 	void build(const std::vector<Vector> &vertices, const std::vector<Face> &faces) {
 		type = CellType::Normal;
 
@@ -79,9 +75,7 @@ class Cell {
 		U.ru = inner.U.rho * vGhost.x;
 		U.rv = inner.U.rho * vGhost.y;
 		U.rw = inner.U.rho * vGhost.z;
-
-		double pInner = inner.getPressure();
-		U.E = U.getEnergy(center.z, pInner);
+		U.E = U.getEnergy();
 	}
 
 	void setInletCondition(const Vector &velocityIn) {
@@ -102,9 +96,7 @@ class Cell {
 		U.ru = U.rho * vInner.x;
 		U.rv = U.rho * vInner.y;
 		U.rw = U.rho * vInner.z;
-
-		double pInner = inner.getPressure();
-		U.E = U.getEnergy(center.z, pInner);
+		U.E = U.getEnergy();
 	}
 
 	void setSkyCondition() {
