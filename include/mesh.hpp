@@ -56,11 +56,11 @@ class Mesh {
 	}
 
 	std::span<Cell> getGhostCells() {
-		return {cells.data() + cellCount, cellCount + cells.size()};
+		return {cells.data() + cellCount, cells.size() - cellCount};
 	}
 
 	std::span<const Cell> getGhostCells() const {
-		return {cells.begin() + cellCount, cellCount + cells.size()};
+		return {cells.data() + cellCount, cells.size() - cellCount};
 	}
 
 	void initAtmosphericEquilibrium() {
@@ -95,6 +95,4 @@ class Mesh {
 			return faces[existingIdx];
 		}
 	}
-
-	
 };

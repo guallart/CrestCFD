@@ -3,23 +3,23 @@
 #include "cell.hpp"
 #include "conserved.hpp"
 #include "face.hpp"
-#include "profiles.hpp"
 #include "mesh.hpp"
+#include "profiles.hpp"
 
 class Solver {
   public:
-    Mesh &mesh;
-    double time = 0.0;
-    double dt;
-    double charDist;
+	Mesh &mesh;
+	double time = 0.0;
+	double dt;
+	double charDist;
 
-    Solver(Mesh &mesh) : mesh(mesh) {
-        charDist = std::min(mesh.dx, mesh.dy);
-    }
+	Solver(Mesh &mesh) : mesh(mesh) {
+		charDist = std::min(mesh.dx, mesh.dy);
+	}
 
-    void init() {
-        mesh.initAtmosphericEquilibrium();
-    }
+	void init() {
+		mesh.initAtmosphericEquilibrium();
+	}
 
 	double computeTimeStep() {
 		double maxU = 0;
@@ -173,8 +173,6 @@ class Solver {
 	}
 
 	void solve(double totalTime) {
-		mesh.initAtmosphericEquilibrium();
-
 		double currentTime = 0.0;
 		while (currentTime < totalTime) {
 			double dt = updatePhysics();
