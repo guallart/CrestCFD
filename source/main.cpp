@@ -2,6 +2,7 @@
 #include "math.hpp"
 #include "mesh.hpp"
 #include "mesh_builder.hpp"
+#include "solver.hpp"
 #include "vtk.hpp"
 
 #include <cassert>
@@ -28,7 +29,9 @@ int main() {
 
 	std::vector<double> heights = quadspace(minHeight, maxHeight, Nz + 1);
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
-	mesh.initAtmosphericEquilibrium();
+	Solver solver(mesh);
+	solver.init();
+	solver.solve(1.0);
 
 	saveToVtk(mesh, "./outputs/mesh_output.vtk");
 
