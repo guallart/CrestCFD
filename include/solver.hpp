@@ -22,19 +22,20 @@ class Solver {
 	}
 
 	double computeTimeStep() {
-		double maxU = 0;
+		double maxWaveSpeed = EPSILON;
 		for (const Cell &c : mesh.getCells()) {
-			maxU = std::max(maxU, c.U.getVelocityMagSq());
+			double u = std::sqrt(c.U.getVelocityMagSq());
+			double soundSpeed = c.U.getSpeedOfSound();
+			maxWaveSpeed = std::max(maxWaveSpeed, u + soundSpeed);
 		}
-		maxU = std::sqrt(maxU);
 
-		double dt = CFL * charDist / maxU;
+		double dt = CFL * charDist / maxWaveSpeed;
 		return std::min(dt, MAX_DT);
 	}
 
 	double getSlopeLimiter() {
 		// TODO
-		return 1.0;
+		return 0.5;
 	}
 
 	void reconstructAtFaces() {
@@ -89,7 +90,7 @@ class Solver {
 			cR.grads.E = cR.grads.E - geometricFlux * avgE;
 		}
 
-		for (Cell c : mesh.getCells()) {
+		for (Cell &c : mesh.getCells()) {
 			c.grads.rho *= c.volumeInv;
 			c.grads.ru *= c.volumeInv;
 			c.grads.rv *= c.volumeInv;
@@ -108,7 +109,7 @@ class Solver {
 			double pressureL = f.UL.getPressure();
 			double cL = f.UL.getSpeedOfSoundFromPressure(pressureL);
 			double cR = f.UR.getSpeedOfSoundFromPressure(pressureR);
-			double Smax = std::max(vnL + cL, vnR + cR);
+			double Smax = std::max(std::abs(vnL) + cL, std::abs(vnR) + cR);
 
 			Conserved FL = Conserved(f.UL.rho * vnL, f.UL.ru * vnL + pressureL * f.normal.x,
 									 f.UL.rv * vnL + pressureL * f.normal.y, f.UL.rw * vnL + pressureL * f.normal.z,
@@ -151,9 +152,6 @@ class Solver {
 		solveRusanov();
 
 		for (Cell &c : mesh.getCells()) {
-			if (c.type == CellType::Ghost)
-				continue;
-
 			Conserved totalFlux;
 			for (size_t fIdx : c.facesIdx) {
 				const Face &f = mesh.faces[fIdx];
