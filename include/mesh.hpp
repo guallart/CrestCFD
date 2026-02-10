@@ -186,21 +186,13 @@ class Mesh {
 			double cR = f.UR.getSpeedOfSoundFromPressure(pressureR);
 			double Smax = std::max(vnL + cL, vnR + cR);
 
-			Conserved FL = Conserved(
-				f.UL.rho * vnL, 
-				f.UL.ru * vnL + pressureL * f.normal.x,
-				f.UL.rv * vnL + pressureL * f.normal.y,
-				f.UL.rw * vnL + pressureL * f.normal.z,
-				(f.UL.E + pressureL) * vnL
-			);
+			Conserved FL = Conserved(f.UL.rho * vnL, f.UL.ru * vnL + pressureL * f.normal.x,
+									 f.UL.rv * vnL + pressureL * f.normal.y, f.UL.rw * vnL + pressureL * f.normal.z,
+									 (f.UL.E + pressureL) * vnL);
 
-			Conserved FR = Conserved(
-				f.UR.rho * vnR,
-				f.UR.ru * vnR + pressureR * f.normal.x,
-				f.UR.rv * vnR + pressureR * f.normal.y,
-				f.UR.rw * vnR + pressureR * f.normal.z,
-				(f.UR.E + pressureL) * vnR
-			);
+			Conserved FR = Conserved(f.UR.rho * vnR, f.UR.ru * vnR + pressureR * f.normal.x,
+									 f.UR.rv * vnR + pressureR * f.normal.y, f.UR.rw * vnR + pressureR * f.normal.z,
+									 (f.UR.E + pressureL) * vnR);
 
 			f.flux = 0.5 * (FL + FR) - 0.5 * Smax * (f.UR - f.UL);
 		}
@@ -230,5 +222,27 @@ class Mesh {
 		setBoundaryConditions();
 		computeGradients();
 		reconstructAtFaces();
+
+		double dt = computeTimeStep();
+		solveRusanov();
+
+		for (Cell &c : getCells()) {
+			if (c.type == CellType::Ghost)
+				continue;
+
+			Conserved totalFlux;
+			for (size_t fIdx : c.facesIdx) {
+				const Face &f = faces[fIdx];
+				if (c.id == f.cellL) {
+					totalFlux -= f.flux * f.area;
+				} else {
+					totalFlux += f.flux * f.area;
+				}
+			}
+
+			c.U += totalFlux * (dt * c.volumeInv);
+			c.U.rw -= c.U.rho * GRAVITY * dt;
+			c.U.E -= c.U.rw * GRAVITY * dt;
+		}
 	}
 };

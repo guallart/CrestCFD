@@ -14,14 +14,12 @@ struct Conserved {
 
 	inline double getPressure(double z) const {
 		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
-		double potentialEnergy = rho * GRAVITY * z;
-		return (GAMMA - 1.0) * (E - kineticEnergy - potentialEnergy);
+		return (GAMMA - 1.0) * (E - kineticEnergy);
 	}
 
 	inline double getEnergy(double z, double pressure) const {
 		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
-		double potentialEnergy = rho * GRAVITY * z;
-		return pressure / (GAMMA - 1.0) + kineticEnergy + potentialEnergy;
+		return pressure / (GAMMA - 1.0) + kineticEnergy;
 	}
 
 	inline double getSpeedOfSound(double z) const {
@@ -45,15 +43,12 @@ struct Conserved {
 		constexpr double rho0 = p0 / (R * T0);
 
 		double base = 1.0 - (lapseFactor * z);
-		double p = p0 * std::pow(base, GAMMA / (GAMMA - 1.0));
-		double internalEnergy = p / (GAMMA - 1.0);
-		double potentialEnergy = rho * g * z;
 
 		rho = rho0 * std::pow(base, 1.0 / (GAMMA - 1.0));
 		ru = 0.0;
 		rv = 0.0;
 		rw = 0.0;
-		E = internalEnergy + potentialEnergy;
+		E = p0 * std::pow(base, GAMMA / (GAMMA - 1.0)) / (GAMMA - 1.0);
 	}
 
 	friend Conserved operator+(Conserved lhs, const Conserved &rhs) {
