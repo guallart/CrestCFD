@@ -53,9 +53,9 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 		if (n == 4) {
 			file << "10\n"; // VTK_TETRA
 		} else if (n == 8) {
-			file << "12\n"; // VTK_HEXAHEDRON (vertices are now properly ordered)
+			file << "12\n"; // VTK_HEXAHEDRON
 		} else {
-			file << "41\n"; // VTK_CONVEX_POINT_SET (Safe for arbitrary convex shapes)
+			file << "41\n"; // VTK_CONVEX_POINT_SET
 		}
 	}
 
