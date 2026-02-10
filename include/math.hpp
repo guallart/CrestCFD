@@ -1,3 +1,7 @@
+#pragma once
+
+#include "config.hpp"
+
 #include <iostream>
 #include <vector>
 
@@ -41,4 +45,12 @@ template <typename T> std::vector<T> quadspace(T start, T end, size_t num) {
 	}
 
 	return result;
+}
+
+double toRadians(double degrees) {
+	return degrees * PI / 180.0;
+}
+
+double toDegrees(double radians) {
+	return radians * 180.0 / PI;
 }

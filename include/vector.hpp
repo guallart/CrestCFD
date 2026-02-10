@@ -22,6 +22,15 @@ class Vector {
 		id = newId;
 	}
 
+	void rotateZ(double angleRadians) {
+        double c = std::cos(angleRadians);
+        double s = std::sin(angleRadians);
+        
+        double xOld = x;
+        x = xOld * c - y * s;
+        y = xOld * s + y * c;
+    }
+
 	friend Vector operator+(Vector lhs, const Vector &rhs) {
 		lhs += rhs;
 		return lhs;
@@ -124,11 +133,10 @@ class Vector {
 namespace std {
 template <> struct hash<Vector> {
 	size_t operator()(const Vector &v) const {
-		// Basic hash combination
 		size_t h1 = hash<double>{}(v.x);
 		size_t h2 = hash<double>{}(v.y);
 		size_t h3 = hash<double>{}(v.z);
 		return h1 ^ (h2 << 1) ^ (h3 << 2);
 	}
 };
-} // namespace std
+}
