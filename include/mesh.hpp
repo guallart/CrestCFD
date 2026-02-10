@@ -95,4 +95,18 @@ class Mesh {
 			return faces[existingIdx];
 		}
 	}
+
+	bool checkNans() const {
+		for (const auto &cell : cells) {
+			if (std::isnan(cell.U.rho) || std::isnan(cell.U.ru) || std::isnan(cell.U.rv) || std::isnan(cell.U.rw) ||
+				std::isnan(cell.U.E)) {
+
+				std::cerr << "NaN detected in Cell ID: " << cell.id << "\n";
+				std::cerr << "State: " << cell.U << "\n";
+				std::cerr << "Location: " << cell.center << "\n";
+				return true;
+			}
+		}
+		return false;
+	}
 };
