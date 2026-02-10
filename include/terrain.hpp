@@ -57,7 +57,7 @@ class Terrain {
 
 		struct DoubleLess {
 			bool operator()(double a, double b) const {
-				if (std::abs(a - b) < 1e-9)
+				if (std::abs(a - b) < EPSILON)
 					return false;
 				return a < b;
 			}

@@ -104,7 +104,8 @@ class Mesh {
 		maxU = std::sqrt(maxU);
 
 		double x = std::min(Nx, Ny);
-		return CFL * x / maxU;
+		double dt = CFL * x / maxU;
+		return std::min(dt, MAX_DT);
 	}
 
 	double getSlopeLimiter() {
@@ -223,5 +224,11 @@ class Mesh {
 				}
 			}
 		}
+	}
+
+	void updatePhysics() {
+		setBoundaryConditions();
+		computeGradients();
+		reconstructAtFaces();
 	}
 };

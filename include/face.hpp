@@ -35,7 +35,7 @@ class Face {
 		vertexIdx = {v0.id, v1.id, v2.id};
 		normal = u.cross(v);
 		area = 0.5 * normal.norm();
-		areaInv = (area > 1e-12) ? 1.0 / area : 0.0;
+		areaInv = (area > EPSILON) ? 1.0 / area : 0.0;
 		normal.normalize();
 	}
 
@@ -45,7 +45,7 @@ class Face {
 		Vector crossProd = diag1.cross(diag2);
 
 		area = 0.5 * crossProd.norm();
-		areaInv = (area > 1e-12) ? 1.0 / area : 0.0;
+		areaInv = (area > EPSILON) ? 1.0 / area : 0.0;
 		normal = crossProd;
 		normal.normalize();
 		center = (v0 + v1 + v2 + v3) * 0.25;

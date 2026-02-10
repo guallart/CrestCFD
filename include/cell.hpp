@@ -68,7 +68,7 @@ class Cell {
 		}
 
 		volume /= 3.0;
-		volumeInv = (volume > 1e-12) ? 1.0 / volume : 0.0;
+		volumeInv = (volume > EPSILON) ? 1.0 / volume : 0.0;
 	}
 
 	void setTerrainCondition(const Cell &inner, const Vector normal) {

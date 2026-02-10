@@ -2,6 +2,8 @@
 
 #define CFL 0.5
 #define GAMMA 1.4
+#define EPSILON 1e-6
+#define MAX_DT 1e-2
 
 #define DENSITY_LAPSE_RATE -0.0013
 #define TEMPERATURE_LAPSE_RATE -0.0065
