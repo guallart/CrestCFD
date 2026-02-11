@@ -67,6 +67,26 @@ class Cell {
 		volumeInv = (volume > EPSILON) ? 1.0 / volume : 0.0;
 	}
 
+	static Cell Ghost(size_t newId, const Cell &inner, Face &face) {
+		Cell ghost;
+		ghost.id = newId;
+		ghost.type = CellType::Ghost;
+
+		ghost.facesIdx = {face.id}; 
+		ghost.innerCellIdx = inner.id;
+		ghost.center = face.center + (face.center - inner.center);
+		ghost.volume = inner.volume;
+		ghost.volumeInv = 1.0 / ghost.volume;
+
+		if (face.cellL == Vector::ID_NONE) {
+			face.cellL = ghost.id;
+		} else {
+			face.cellR = ghost.id;
+		}
+
+		return ghost;
+	}
+
 	void setTerrainCondition(const Cell &inner, const Vector normal) {
 		Vector vInner = Vector(inner.U.ru, inner.U.rv, inner.U.rw) / inner.U.rho;
 		Vector vGhost = vInner - 2.0 * vInner.dot(normal) * normal;
@@ -114,4 +134,4 @@ template <> struct hash<Cell> {
 		return f.id;
 	}
 };
-}
+} // namespace std
