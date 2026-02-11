@@ -15,18 +15,27 @@ CXXFLAGS := -std=c++20 -Wall -Wextra -march=native -pedantic # -O3 -ffast-math
 CPPFLAGS := -Iinclude -Isource
 
 SRC      := source/main.cpp
-BIN      := bin/ClimateSolver$(EXE)
+BIN      := bin/ClimateFlowSolver$(EXE)
+TEST_SRC := tests/tests.cpp
+TEST_BIN := bin/tests$(EXE)
 
 all: $(BIN)
+
+run: $(BIN)
+	.$(SEP)$(BIN)
+
+test: $(TEST_BIN)
+	.$(SEP)$(TEST_BIN)
+
+clean:
+	@$(RM)
 
 $(BIN): $(SRC)
 	@$(MKDIR)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< -o $@
 
-run: $(BIN)
-	.$(SEP)$(BIN)
+$(TEST_BIN): $(TEST_SRC) $(CORE_SRC)
+	@$(MKDIR)
+	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $^ -o $@
 
-clean:
-	@$(RM)
-
-.PHONY: all run clean
+.PHONY: all run clean test

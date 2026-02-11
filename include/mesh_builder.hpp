@@ -6,6 +6,24 @@
 
 #include <limits>
 
+/*
+		 3             2
+		 +-------------+  ---- x
+		/|            /|
+	   / |           / |
+	 7/  |         6/  |
+	 +-------------+   |
+	/|   |         |   |
+   / |   +---------|---+
+  /  |  /0         |  /1
+ y   | / |         | /
+	 |/  |         |/
+	 +-------------+
+	 4   |         5
+		 |
+		 z
+*/
+
 class MeshBuilder {
   public:
 	static Mesh RegularMesh(size_t Nx, size_t Ny, double Lx, double Ly, std::vector<double> heights) {
@@ -51,7 +69,7 @@ class MeshBuilder {
 					Vector v7 = mesh.vertices[v_idx(i, j + 1, k)];
 					Vector v4 = mesh.vertices[v_idx(i, j + 1, k + 1)];
 
-					Face face({v0, v4, v7, v3});
+					Face face({v0, v3, v7, v4});
 					face.setId(mesh.faces.size());
 					face.vertexIdx = {v0.id, v3.id, v7.id, v4.id};
 					face.type = i == 0 || i == Nx ? FaceType::Inlet : FaceType::Interior;
@@ -71,7 +89,7 @@ class MeshBuilder {
 					Vector v2 = mesh.vertices[v_idx(i + 1, j, k)];
 					Vector v3 = mesh.vertices[v_idx(i, j, k)];
 
-					Face face({v0, v3, v2, v1});
+					Face face({v0, v1, v2, v3});
 					face.setId(mesh.faces.size());
 					face.vertexIdx = {v0.id, v1.id, v2.id, v3.id};
 					face.type = j == 0 || j == Ny ? FaceType::Inlet : FaceType::Interior;
@@ -93,7 +111,7 @@ class MeshBuilder {
 
 					Face face({v3, v7, v6, v2});
 					face.setId(mesh.faces.size());
-					face.vertexIdx = {v3.id, v2.id, v6.id, v7.id};
+					face.vertexIdx = {v3.id, v7.id, v6.id, v2.id};
 					face.type = k == 0 ? FaceType::Sky : k == Nz ? FaceType::Terrain : FaceType::Interior;
 					face.cellL = ID_NONE;
 					face.cellR = ID_NONE;
