@@ -49,8 +49,45 @@ class Terrain {
 	}
 
 	static Terrain LoadFromGrd(const std::string &filename) {
-		// TODO
-		return Terrain();
+		Terrain t;
+		std::ifstream file(filename);
+
+		if (!file.is_open()) {
+			std::cerr << "Error: Could not open file " << filename << std::endl;
+			exit(1);
+		}
+
+		file >> t.xMin >> t.dx >> t.xMax;
+		file >> t.yMin >> t.dy >> t.yMax;
+
+		t.Nx = static_cast<size_t>(1 + std::round((t.xMax - t.xMin) / t.dx));
+		t.Ny = static_cast<size_t>(1 + std::round((t.yMax - t.yMin) / t.dy));
+
+		t.Lx = t.xMax - t.xMin;
+		t.Ly = t.yMax - t.yMin;
+
+		size_t total_points = t.Nx * t.Ny;
+		t.z.resize(total_points);
+
+		t.zMin = EPSILON;
+		t.zMax = -EPSILON;
+
+		for (int j = t.Ny - 1; j >= 0; --j) {
+			for (size_t i = 0; i < t.Nx; ++i) {
+				double val;
+				file >> val;
+
+				t.z[i + j * t.Nx] = val;
+
+				if (val < t.zMin)
+					t.zMin = val;
+				if (val > t.zMax)
+					t.zMax = val;
+			}
+		}
+
+		file.close();
+		return t;
 	}
 
 	static Terrain LoadFromXYZ(const std::string &filename) {
