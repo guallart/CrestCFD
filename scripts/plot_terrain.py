@@ -41,4 +41,4 @@ def plot_terrain(file_path):
         print(f"An error occurred: {e}")
 
 if __name__ == "__main__":
-    plot_terrain('./test/terrain_output.csv')
+    plot_terrain('./outputs/terrain_output.csv')

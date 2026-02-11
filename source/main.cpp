@@ -11,7 +11,7 @@
 int main() {
 	// Terrain terrain = Terrain::LoadFromXYZ("./data/elevation.xyz");
 	// Terrain terrain = Terrain::LoadFromXYZ("./data/elevation_cropped.xyz");
-	// // terrain.exportToCSV("./test/terrain_output.csv");
+	// // terrain.exportToCSV("./outputs/terrain_output.csv");
 	// auto [minZ, maxZ] = terrain.getElevationRange();
 	// double heightAmp = maxZ - minZ;
 	// double maxHeight = maxZ + heightAmp * 0.5;
@@ -31,9 +31,23 @@ int main() {
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
 	Solver solver(mesh);
 	solver.init();
-	solver.solve(1.0);
 
-	saveToVtk(mesh, "./outputs/mesh_output.vtk");
+	for (Cell &c : mesh.getGhostCells()) {
+		const Cell &inner = mesh.cells[c.innerCellIdx];
+		double distance = std::abs(c.center.z - inner.center.z);
+		std::cout << std::format("Ghost Cell ID: {}, Distance to inner cell: {:.4f}\n", c.id, distance);
+	}
+
+	// hay algun problema con las ghost cells, algunas tienen el mismo centro que
+	// la inner cell, y peta en la segunda iteracion (hay nans)
+
+	// while (!mesh.checkNans()) {
+	// 	std::cout << std::format("Time: {:.4f} s\n", solver.time);
+	// 	double dt = solver.updatePhysics();
+	// 	solver.time += dt;
+	// }
+
+	// saveToVtk(mesh, "./outputs/mesh_output.vtk");
 
 	return 0;
 }
