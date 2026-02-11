@@ -16,24 +16,6 @@
 #include <unordered_set>
 #include <vector>
 
-/*
-		 3             2
-		 +-------------+  ---- x
-		/|            /|
-	   / |           / |
-	 7/  |         6/  |
-	 +-------------+   |
-	/|   |         |   |
-   / |   +---------|---+
-  /  |  /0         |  /1
- y   | / |         | /
-	 |/  |         |/
-	 +-------------+
-	 4   |         5
-		 |
-		 z
-*/
-
 class Mesh {
   public:
 	std::vector<Vector> vertices;

@@ -10,21 +10,35 @@
 #include <vector>
 
 /*
-		 3             2
-		 +-------------+  ---- x
+		 z
+		 |
+		 |
+		 4             7
+		 +-------------+
 		/|            /|
 	   / |           / |
-	 7/  |         6/  |
+	 5/  |         6/  |
 	 +-------------+   |
-	/|   |         |   |
-   / |   +---------|---+
-  /  |  /0         |  /1
- y   | / |         | /
-	 |/  |         |/
+	 |   |         |   |
+	 |   +---------|---+ ---- y
+	 |  /0         |  /3
+	 | /           | /
+	 |/            |/
 	 +-------------+
-	 4   |         5
-		 |
-		 z
+	/1             2
+   /
+  /
+ x
+
+0: (i  , j  , k  ) — Bottom-Left-Front
+1: (i+1, j  , k  ) — Bottom-Right-Front
+2: (i+1, j+1, k  ) — Bottom-Right-Back
+3: (i  , j+1, k  ) — Bottom-Left-Back
+4: (i  , j  , k+1) — Top-Left-Front
+5: (i+1, j  , k+1) — Top-Right-Front
+6: (i+1, j+1, k+1) — Top-Right-Back
+7: (i  , j+1, k+1) — Top-Left-Back
+
 */
 
 enum class CellType { Normal, Ghost };

@@ -7,21 +7,34 @@
 #include <limits>
 
 /*
-		 3             2
-		 +-------------+  ---- x
+		 z
+		 |
+		 |
+		 4             7
+		 +-------------+
 		/|            /|
 	   / |           / |
-	 7/  |         6/  |
+	 5/  |         6/  |
 	 +-------------+   |
-	/|   |         |   |
-   / |   +---------|---+
-  /  |  /0         |  /1
- y   | / |         | /
-	 |/  |         |/
+	 |   |         |   |
+	 |   +---------|---+ ---- y
+	 |  /0         |  /3
+	 | /           | /
+	 |/            |/
 	 +-------------+
-	 4   |         5
-		 |
-		 z
+	/1             2
+   /
+  /
+ x
+
+0: (i  , j  , k  ) — Bottom-Left-Front
+1: (i+1, j  , k  ) — Bottom-Right-Front
+2: (i+1, j+1, k  ) — Bottom-Right-Back
+3: (i  , j+1, k  ) — Bottom-Left-Back
+4: (i  , j  , k+1) — Top-Left-Front
+5: (i+1, j  , k+1) — Top-Right-Front
+6: (i+1, j+1, k+1) — Top-Right-Back
+7: (i  , j+1, k+1) — Top-Left-Back
 */
 
 class MeshBuilder {
@@ -64,10 +77,10 @@ class MeshBuilder {
 		for (size_t k = 0; k < Nz; ++k) {
 			for (size_t j = 0; j < Ny; ++j) {
 				for (size_t i = 0; i < Nx + 1; ++i) {
-					Vector v0 = mesh.vertices[v_idx(i, j, k + 1)];
-					Vector v3 = mesh.vertices[v_idx(i, j, k)];
-					Vector v7 = mesh.vertices[v_idx(i, j + 1, k)];
-					Vector v4 = mesh.vertices[v_idx(i, j + 1, k + 1)];
+					Vector v0 = mesh.vertices[v_idx(i, j, k)];
+					Vector v3 = mesh.vertices[v_idx(i, j + 1, k)];
+					Vector v7 = mesh.vertices[v_idx(i, j + 1, k + 1)];
+					Vector v4 = mesh.vertices[v_idx(i, j, k + 1)];
 
 					Face face({v0, v3, v7, v4});
 					face.setId(mesh.faces.size());
@@ -84,14 +97,14 @@ class MeshBuilder {
 		for (size_t k = 0; k < Nz; ++k) {
 			for (size_t j = 0; j < Ny + 1; ++j) {
 				for (size_t i = 0; i < Nx; ++i) {
-					Vector v0 = mesh.vertices[v_idx(i, j, k + 1)];
-					Vector v1 = mesh.vertices[v_idx(i + 1, j, k + 1)];
-					Vector v2 = mesh.vertices[v_idx(i + 1, j, k)];
-					Vector v3 = mesh.vertices[v_idx(i, j, k)];
+					Vector v0 = mesh.vertices[v_idx(i, j, k)];
+					Vector v4 = mesh.vertices[v_idx(i, j, k + 1)];
+					Vector v5 = mesh.vertices[v_idx(i + 1, j, k + 1)];
+					Vector v1 = mesh.vertices[v_idx(i + 1, j, k)];
 
-					Face face({v0, v1, v2, v3});
+					Face face({v0, v4, v5, v1});
 					face.setId(mesh.faces.size());
-					face.vertexIdx = {v0.id, v1.id, v2.id, v3.id};
+					face.vertexIdx = {v0.id, v4.id, v5.id, v1.id};
 					face.type = j == 0 || j == Ny ? FaceType::Inlet : FaceType::Interior;
 					face.cellL = ID_NONE;
 					face.cellR = ID_NONE;
@@ -104,14 +117,14 @@ class MeshBuilder {
 		for (size_t k = 0; k < Nz + 1; ++k) {
 			for (size_t j = 0; j < Ny; ++j) {
 				for (size_t i = 0; i < Nx; ++i) {
-					Vector v3 = mesh.vertices[v_idx(i, j, k)];
-					Vector v2 = mesh.vertices[v_idx(i + 1, j, k)];
-					Vector v6 = mesh.vertices[v_idx(i + 1, j + 1, k)];
-					Vector v7 = mesh.vertices[v_idx(i, j + 1, k)];
+					Vector v0 = mesh.vertices[v_idx(i, j, k)];
+					Vector v1 = mesh.vertices[v_idx(i + 1, j, k)];
+					Vector v2 = mesh.vertices[v_idx(i + 1, j + 1, k)];
+					Vector v3 = mesh.vertices[v_idx(i, j + 1, k)];
 
-					Face face({v3, v7, v6, v2});
+					Face face({v0, v1, v2, v3});
 					face.setId(mesh.faces.size());
-					face.vertexIdx = {v3.id, v7.id, v6.id, v2.id};
+					face.vertexIdx = {v0.id, v1.id, v2.id, v3.id};
 					face.type = k == 0 ? FaceType::Sky : k == Nz ? FaceType::Terrain : FaceType::Interior;
 					face.cellL = ID_NONE;
 					face.cellR = ID_NONE;
@@ -143,14 +156,14 @@ class MeshBuilder {
 					Cell cell;
 					cell.id = mesh.cells.size();
 
-					size_t v0 = mesh.vertices[v_idx(i, j, k + 1)].id;
-					size_t v1 = mesh.vertices[v_idx(i + 1, j, k + 1)].id;
-					size_t v2 = mesh.vertices[v_idx(i + 1, j, k)].id;
-					size_t v3 = mesh.vertices[v_idx(i, j, k)].id;
-					size_t v4 = mesh.vertices[v_idx(i, j + 1, k + 1)].id;
-					size_t v5 = mesh.vertices[v_idx(i + 1, j + 1, k + 1)].id;
-					size_t v6 = mesh.vertices[v_idx(i + 1, j + 1, k)].id;
-					size_t v7 = mesh.vertices[v_idx(i, j + 1, k)].id;
+					size_t v0 = mesh.vertices[v_idx(i, j, k)].id;
+					size_t v1 = mesh.vertices[v_idx(i + 1, j, k)].id;
+					size_t v2 = mesh.vertices[v_idx(i + 1, j + 1, k)].id;
+					size_t v3 = mesh.vertices[v_idx(i, j + 1, k)].id;
+					size_t v4 = mesh.vertices[v_idx(i, j, k + 1)].id;
+					size_t v5 = mesh.vertices[v_idx(i + 1, j, k + 1)].id;
+					size_t v6 = mesh.vertices[v_idx(i + 1, j + 1, k + 1)].id;
+					size_t v7 = mesh.vertices[v_idx(i, j + 1, k + 1)].id;
 					cell.verticesIdx = {v0, v1, v2, v3, v4, v5, v6, v7};
 
 					size_t idx_west = offset_x + i + j * xFaceStrideJ + k * xFaceStrideK;

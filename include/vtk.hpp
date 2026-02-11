@@ -37,11 +37,10 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 
 	file << "\nCELLS " << mesh.cellCount << " " << totalListSize << "\n";
 
-	size_t vtkVertexOrder[8] = {4, 5, 1, 0, 7, 6, 2, 3};
 	for (const auto &cell : mesh.getCells()) {
 		file << cell.verticesIdx.size();
-		for (size_t idx : vtkVertexOrder) {
-			file << " " << cell.verticesIdx[idx];
+		for (size_t idx : cell.verticesIdx) {
+			file << " " << idx;
 		}
 		file << "\n";
 	}
