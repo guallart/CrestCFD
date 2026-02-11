@@ -174,7 +174,11 @@ class MeshBuilder {
 
 			size_t innerIdx = (f.cellL == ID_NONE) ? f.cellR : f.cellL;
 			bool isLCell = f.cellL == ID_NONE;
-			const Cell &interior = mesh.cells[innerIdx];
+			const Cell &inner = mesh.cells[innerIdx];
+
+			Vector innerCenter = mesh.cells[innerIdx].center;
+			double innerVolume = mesh.cells[innerIdx].volume;
+			size_t innerId = mesh.cells[innerIdx].id;
 
 			Cell ghost;
 			ghost.id = mesh.cells.size();
@@ -187,10 +191,9 @@ class MeshBuilder {
 			}
 
 			ghost.facesIdx = {fIdx};
-
-			ghost.center = f.center + (f.center - interior.center);
-			ghost.volume = interior.volume;
-			ghost.innerCellIdx = interior.id;
+			ghost.center = f.center + (f.center - innerCenter);
+			ghost.volume = innerVolume;
+			ghost.innerCellIdx = innerId;
 
 			mesh.cells.push_back(ghost);
 		}
