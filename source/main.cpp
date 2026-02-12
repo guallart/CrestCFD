@@ -27,20 +27,20 @@ int main() {
 	double minHeight = 0.0;
 	double maxHeight = 30.0;
 
-	std::vector<double> heights = quadspace(minHeight, maxHeight, Nz + 1);
+	std::vector<double> heights = linspace(minHeight, maxHeight, Nz + 1);
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
 	Solver solver(mesh);
 	solver.init();
-	saveToVtk(mesh, "./outputs/mesh_output_0.vtk");
-	solver.updatePhysics();
 
-	// while (!mesh.checkNans()) {
-	// 	std::cout << std::format("Time: {:.4f} s\n", solver.time);
-	// 	double dt = solver.updatePhysics();
-	// 	solver.time += dt;
-	// }
+	size_t count = 0;
+	while (!mesh.checkNans()) {
+		std::cout << std::format("Time: {:.4f} s\n", solver.time);
+		double dt = solver.updatePhysics();
+		solver.time += dt;
+		auto fileName = std::format("./outputs/mesh_output_{:03}.vtk", count++);
+		saveToVtk(mesh, fileName);
+	}
 
-	saveToVtk(mesh, "./outputs/mesh_output.vtk");
-
+	
 	return 0;
 }

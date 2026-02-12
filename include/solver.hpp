@@ -61,7 +61,7 @@ class Solver {
 	}
 
 	void computeGradients() {
-		for (Cell &c : mesh.getCells()) {
+		for (Cell &c : mesh.getAllCells()) {
 			c.grads.reset();
 		}
 
@@ -90,7 +90,7 @@ class Solver {
 			cR.grads.E = cR.grads.E - geometricFlux * avgE;
 		}
 
-		for (Cell &c : mesh.getCells()) {
+		for (Cell &c : mesh.getAllCells()) {
 			c.grads.rho *= c.volumeInv;
 			c.grads.ru *= c.volumeInv;
 			c.grads.rv *= c.volumeInv;

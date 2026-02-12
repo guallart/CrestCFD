@@ -99,5 +99,4 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 	}
 
 	file.close();
-	std::cout << "Mesh exported successfully to " << filename << std::endl;
 }

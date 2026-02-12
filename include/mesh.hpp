@@ -30,7 +30,7 @@ class Mesh {
 	Mesh() {}
 
 	std::span<Cell> getCells() {
-		return {cells.data(), cellCount};
+		return {cells.begin(), cellCount};
 	}
 
 	std::span<const Cell> getCells() const {
@@ -38,11 +38,19 @@ class Mesh {
 	}
 
 	std::span<Cell> getGhostCells() {
-		return {cells.data() + cellCount, cells.size() - cellCount};
+		return {cells.begin() + cellCount, cells.size() - cellCount};
 	}
 
 	std::span<const Cell> getGhostCells() const {
-		return {cells.data() + cellCount, cells.size() - cellCount};
+		return {cells.begin() + cellCount, cells.size() - cellCount};
+	}
+
+	std::span<Cell> getAllCells() {
+		return {cells.begin() + cellCount, cells.size() - cellCount};
+	}
+
+	std::span<const Cell> getAllCells() const {
+		return {cells.begin(), cells.end()};
 	}
 
 	void initAtmosphericEquilibrium() {
