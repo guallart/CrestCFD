@@ -34,9 +34,9 @@ struct Conserved {
 		return (ru * ru + rv * rv + rw * rw) / (rho * rho);
 	}
 
-	static Conserved FromEqAtmosphere(double z) {
+	static Conserved AdiabaticEq(double z) {
 		Conserved U;
-		U.setToEqAtmosphere(z);
+		U.setToAdiabaticEq(z);
 		return U;
 	}
 
@@ -51,7 +51,7 @@ struct Conserved {
 		return p0 * std::pow(base, GAMMA / (GAMMA - 1.0));
 	}
 
-	void setToEqAtmosphere(double z) {
+	void setToAdiabaticEq(double z) {
 		constexpr double R = UNIVERSAL_GAS_CONSTANT / AIR_MOLAR_MASS;
 		constexpr double g = GRAVITY;
 		constexpr double T0 = TEMPERATURE_SEA_LEVEL;

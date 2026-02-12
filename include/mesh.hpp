@@ -47,7 +47,7 @@ class Mesh {
 
 	void initAtmosphericEquilibrium() {
 		for (auto &cell : getCells()) {
-			cell.U.setToEqAtmosphere(cell.center.z);
+			cell.U.setToAdiabaticEq(cell.center.z);
 		}
 	}
 

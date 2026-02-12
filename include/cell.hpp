@@ -113,7 +113,7 @@ class Cell {
 	}
 
 	void setInletBC(const Vector &velocityIn) {
-		U.setToEqAtmosphere(center.z);
+		U.setToAdiabaticEq(center.z);
 
 		U.ru = U.rho * velocityIn.x;
 		U.rv = U.rho * velocityIn.y;
@@ -136,7 +136,7 @@ class Cell {
 	}
 
 	void setSkyBC() {
-		U.setToEqAtmosphere(center.z);
+		U.setToAdiabaticEq(center.z);
 	}
 
 	bool operator==(const Cell &other) const {
@@ -150,4 +150,4 @@ template <> struct hash<Cell> {
 		return f.id;
 	}
 };
-} // namespace std
+}

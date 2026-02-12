@@ -150,7 +150,7 @@ void testCellTerrainBC() {
 }
 
 void testCellInletBC() {
-	Conserved expectedU = Conserved::FromEqAtmosphere(1.0);
+	Conserved expectedU = Conserved::AdiabaticEq(1.0);
 
 	Cell ghost;
 	ghost.center = Vector(0.0, 0.0, 1.0);
@@ -187,7 +187,7 @@ void testCellOutletBC() {
 
 void testCellSkyBC() {
 	double z = 10000.0;
-	Conserved expectedU = Conserved::FromEqAtmosphere(z);
+	Conserved expectedU = Conserved::AdiabaticEq(z);
 
 	Cell ghost;
 	ghost.center = Vector(500.0, 500.0, z);

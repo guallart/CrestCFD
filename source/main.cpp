@@ -31,12 +31,14 @@ int main() {
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
 	Solver solver(mesh);
 	solver.init();
+	saveToVtk(mesh, "./outputs/mesh_output_0.vtk");
+	solver.updatePhysics();
 
-	while (!mesh.checkNans()) {
-		std::cout << std::format("Time: {:.4f} s\n", solver.time);
-		double dt = solver.updatePhysics();
-		solver.time += dt;
-	}
+	// while (!mesh.checkNans()) {
+	// 	std::cout << std::format("Time: {:.4f} s\n", solver.time);
+	// 	double dt = solver.updatePhysics();
+	// 	solver.time += dt;
+	// }
 
 	saveToVtk(mesh, "./outputs/mesh_output.vtk");
 

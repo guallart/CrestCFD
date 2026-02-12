@@ -117,7 +117,7 @@ class Solver {
 
 			Conserved FR = Conserved(f.UR.rho * vnR, f.UR.ru * vnR + pressureR * f.normal.x,
 									 f.UR.rv * vnR + pressureR * f.normal.y, f.UR.rw * vnR + pressureR * f.normal.z,
-									 (f.UR.E + pressureL) * vnR);
+									 (f.UR.E + pressureR) * vnR);
 
 			f.flux = 0.5 * (FL + FR) - 0.5 * Smax * (f.UR - f.UL);
 		}
