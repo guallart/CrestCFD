@@ -176,14 +176,12 @@ class MeshBuilder {
 
 					mesh.cells.push_back(cell);
 
-					for (size_t fIdx : cell.facesIdx) {
-						Face &f = mesh.faces[fIdx];
-						if (f.cellL == ID_NONE) {
-							f.cellL = cell.id;
-						} else {
-							f.cellR = cell.id;
-						}
-					}
+					mesh.faces[idx_west].cellR = cell.id;
+					mesh.faces[idx_east].cellL = cell.id;
+					mesh.faces[idx_back].cellR = cell.id;
+					mesh.faces[idx_front].cellL = cell.id;
+					mesh.faces[idx_bottom].cellR = cell.id;
+					mesh.faces[idx_top].cellL = cell.id;
 
 					if (i == 0 || i == Nx - 1 || j == 0 || j == Ny - 1 || k == 0 || k == Nz - 1) {
 						mesh.boundaryCellsIdx.push_back(cell.id);

@@ -32,22 +32,13 @@ int main() {
 	Solver solver(mesh);
 	solver.init();
 
-	for (Cell &c : mesh.getGhostCells()) {
-		const Cell &inner = mesh.cells[c.innerCellIdx];
-		double distance = std::abs(c.center.z - inner.center.z);
-		std::cout << std::format("Ghost Cell ID: {}, Distance to inner cell: {:.4f}\n", c.id, distance);
+	while (!mesh.checkNans()) {
+		std::cout << std::format("Time: {:.4f} s\n", solver.time);
+		double dt = solver.updatePhysics();
+		solver.time += dt;
 	}
 
-	// hay algun problema con las ghost cells, algunas tienen el mismo centro que
-	// la inner cell, y peta en la segunda iteracion (hay nans)
-
-	// while (!mesh.checkNans()) {
-	// 	std::cout << std::format("Time: {:.4f} s\n", solver.time);
-	// 	double dt = solver.updatePhysics();
-	// 	solver.time += dt;
-	// }
-
-	// saveToVtk(mesh, "./outputs/mesh_output.vtk");
+	saveToVtk(mesh, "./outputs/mesh_output.vtk");
 
 	return 0;
 }

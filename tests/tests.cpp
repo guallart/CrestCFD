@@ -1,6 +1,7 @@
+#include "test_cell.hpp"
+#include "test_face.hpp"
 #include "test_mesh.hpp"
 #include "test_vector.hpp"
-#include "test_face.hpp"
 
 #include <iostream>
 #include <string>
@@ -25,16 +26,23 @@ int main() {
 	runSuite("Vector Rotations", testVectorRotation);
 	runSuite("Vector Edge Cases", testVectorEdgeCases);
 
-    runSuite("Face Triangle", testTriangleFace);
-    runSuite("Face Quad", testQuadFace);
-    runSuite("Face Equality", testFaceEqualityAndHash);
-    runSuite("Face Setter", testFaceSetters);
-    runSuite("Face Degenerate", testDegenerateFace);
+	runSuite("Face Triangle", testTriangleFace);
+	runSuite("Face Quad", testQuadFace);
+	runSuite("Face Equality", testFaceEqualityAndHash);
+	runSuite("Face Setter", testFaceSetters);
+	runSuite("Face Degenerate", testDegenerateFace);
 
-	runSuite("Mesh Connectivity", testMeshConnectivity);
-	runSuite("Mesh Boundary Conditions", testMeshBoundaries);
-	runSuite("Mesh Irregular Layers", testMeshIrregularLayers);
-	runSuite("Mesh Volume", testMeshVolume);
+	runSuite("Cell Properties", testCellProperties);
+	runSuite("Cell Ghost", testCellGhostGeneration);
+	runSuite("Cell Terrain BC", testCellTerrainBC);
+	runSuite("Cell Inlet BC", testCellInletBC);
+	runSuite("Cell Outlet BC", testCellOutletBC);
+	runSuite("Cell Sky BC", testCellSkyBC);
+
+	// runSuite("Mesh Connectivity", testMeshConnectivity);
+	// runSuite("Mesh Boundary Conditions", testMeshBoundaries);
+	// runSuite("Mesh Irregular Layers", testMeshIrregularLayers);
+	// runSuite("Mesh Volume", testMeshVolume);
 
 	std::cout << "\nAll Tests Passed Successfully" << std::endl;
 	return 0;

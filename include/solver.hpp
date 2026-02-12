@@ -131,13 +131,13 @@ class Solver {
 					continue;
 				} else if (f.type == FaceType::Inlet) {
 					Vector velocityIn = getInletVelocityProfile(f.center);
-					ghost.setInletCondition(velocityIn);
+					ghost.setInletBC(velocityIn);
 				} else if (f.type == FaceType::Outlet) {
 					const Cell &inner = mesh.cells[ghost.innerCellIdx];
-					ghost.setOutletCondition(inner);
+					ghost.setOutletBC(inner);
 				} else { // f.type == FaceType::Terrain
 					const Cell &inner = mesh.cells[ghost.innerCellIdx];
-					ghost.setTerrainCondition(inner, f.normal);
+					ghost.setTerrainBC(inner, f.normal);
 				}
 			}
 		}

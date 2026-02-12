@@ -22,11 +22,6 @@ struct Conserved {
 		return pressure / (GAMMA - 1.0) + kineticEnergy;
 	}
 
-	inline double getEnergy() const {
-		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
-		return getPressure() / (GAMMA - 1.0) + kineticEnergy;
-	}
-
 	inline double getSpeedOfSound() const {
 		return std::sqrt(GAMMA * getPressure() / rho);
 	}
@@ -39,7 +34,24 @@ struct Conserved {
 		return (ru * ru + rv * rv + rw * rw) / (rho * rho);
 	}
 
-	void setToEquilibriumAtmosphere(double z) {
+	static Conserved FromEqAtmosphere(double z) {
+		Conserved U;
+		U.setToEqAtmosphere(z);
+		return U;
+	}
+
+	static double EqPressure(double z) {
+		constexpr double R = UNIVERSAL_GAS_CONSTANT / AIR_MOLAR_MASS;
+		constexpr double g = GRAVITY;
+		constexpr double T0 = TEMPERATURE_SEA_LEVEL;
+		constexpr double p0 = PRESSURE_SEA_LEVEL;
+		constexpr double lapseFactor = ((GAMMA - 1.0) / GAMMA) * (g / (R * T0));
+
+		double base = 1.0 - (lapseFactor * z);
+		return p0 * std::pow(base, GAMMA / (GAMMA - 1.0));
+	}
+
+	void setToEqAtmosphere(double z) {
 		constexpr double R = UNIVERSAL_GAS_CONSTANT / AIR_MOLAR_MASS;
 		constexpr double g = GRAVITY;
 		constexpr double T0 = TEMPERATURE_SEA_LEVEL;

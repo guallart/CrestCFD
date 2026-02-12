@@ -73,12 +73,12 @@ class Cell {
 		for (size_t fIdx : facesIdx) {
 			const Face &f = faces[fIdx];
 			Vector r = f.center - center;
-			double direction = (static_cast<size_t>(f.cellL) == id) ? 1.0 : -1.0;
+			double direction = (f.cellL == id) ? 1.0 : -1.0;
 			volume += (r.dot(f.normal) * direction * f.area);
 		}
 
 		volume /= 3.0;
-		volumeInv = (volume > EPSILON) ? 1.0 / volume : 0.0;
+		volumeInv = 1.0 / volume;
 	}
 
 	static Cell Ghost(size_t newId, const Cell &inner, Face &face) {
@@ -86,7 +86,7 @@ class Cell {
 		ghost.id = newId;
 		ghost.type = CellType::Ghost;
 
-		ghost.facesIdx = {face.id}; 
+		ghost.facesIdx = {face.id};
 		ghost.innerCellIdx = inner.id;
 		ghost.center = face.center + (face.center - inner.center);
 		ghost.volume = inner.volume;
@@ -101,7 +101,7 @@ class Cell {
 		return ghost;
 	}
 
-	void setTerrainCondition(const Cell &inner, const Vector normal) {
+	void setTerrainBC(const Cell &inner, const Vector normal) {
 		Vector vInner = Vector(inner.U.ru, inner.U.rv, inner.U.rw) / inner.U.rho;
 		Vector vGhost = vInner - 2.0 * vInner.dot(normal) * normal;
 
@@ -109,11 +109,11 @@ class Cell {
 		U.ru = inner.U.rho * vGhost.x;
 		U.rv = inner.U.rho * vGhost.y;
 		U.rw = inner.U.rho * vGhost.z;
-		U.E = U.getEnergy();
+		U.E = U.getEnergy(inner.U.getPressure());
 	}
 
-	void setInletCondition(const Vector &velocityIn) {
-		U.setToEquilibriumAtmosphere(center.z);
+	void setInletBC(const Vector &velocityIn) {
+		U.setToEqAtmosphere(center.z);
 
 		U.ru = U.rho * velocityIn.x;
 		U.rv = U.rho * velocityIn.y;
@@ -123,18 +123,20 @@ class Cell {
 		U.E += kineticEnergy;
 	}
 
-	void setOutletCondition(const Cell &inner) {
+	void setOutletBC(const Cell &inner) {
 		U.rho = inner.U.rho;
 
 		Vector vInner = Vector(inner.U.ru, inner.U.rv, inner.U.rw) / inner.U.rho;
 		U.ru = U.rho * vInner.x;
 		U.rv = U.rho * vInner.y;
 		U.rw = U.rho * vInner.z;
-		U.E = U.getEnergy();
+
+		double pressure = Conserved::EqPressure(inner.center.z);
+		U.E = U.getEnergy(pressure);
 	}
 
-	void setSkyCondition() {
-		U.setToEquilibriumAtmosphere(center.z);
+	void setSkyBC() {
+		U.setToEqAtmosphere(center.z);
 	}
 
 	bool operator==(const Cell &other) const {

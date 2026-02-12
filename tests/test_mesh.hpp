@@ -8,6 +8,14 @@
 
 #include <cassert>
 
+void assertCoplanar(const Vector &A, const Vector &B, const Vector &C, const Vector &D) {
+	Vector AB = A - B;
+	Vector AC = A - C;
+	Vector AD = A - D; 
+	double volume = AB.cross(AC).dot(AD);
+	assertEquals(0.0, volume, EPSILON, "Vectors are not coplanar");
+}
+
 void testMeshConnectivity() {
 	size_t Nx = 5;
 	size_t Ny = 5;
@@ -31,9 +39,8 @@ void testMeshConnectivity() {
 	for (const Cell &cell : mesh.getCells()) {
 		assert(cell.id < cellCount && "Cell ID should be less than cellCount");
 		assert(cell.facesIdx.size() == 6 && "Each cell should have 6 faces in a regular mesh");
-        std::cout << "cell" << cell.id << " volume=" << cell.volume << " volumeInv=" << cell.volumeInv << "\n";
-		// assertEquals(1.0, cell.volume, EPSILON, "Each cell should have a volume of 1.0 in a regular mesh");
-		// assertEquals(1.0, cell.volumeInv, EPSILON, "Each cell should have a volumeInv of 1.0 in a regular mesh");
+		assertEquals(1.0, cell.volume, EPSILON, "Each cell should have a volume of 1.0 in a regular mesh");
+		assertEquals(1.0, cell.volumeInv, EPSILON, "Each cell should have a volumeInv of 1.0 in a regular mesh");
 
 		for (size_t fIdx : cell.facesIdx) {
 			assert(fIdx < faceCount && "Face index should be valid");
@@ -75,6 +82,17 @@ void testMeshConnectivity() {
 		const Cell &cellL = mesh.cells[face.cellL];
 		const Cell &cellR = mesh.cells[face.cellR];
 		double dist = (cellR.center - cellL.center).norm();
+
+		assert(face.normal.x >= -EPSILON && "Normal.x < 0");
+		assert(face.normal.y >= -EPSILON && "Normal.y < 0");
+		assert(face.normal.z >= -EPSILON && "Normal.z < 0");
+
+		const Vector &v0 = mesh.vertices[face.vertexIdx[0]];
+		const Vector &v1 = mesh.vertices[face.vertexIdx[1]];
+		const Vector &v2 = mesh.vertices[face.vertexIdx[2]];
+		const Vector &v3 = mesh.vertices[face.vertexIdx[3]];
+		assertCoplanar(v0, v1, v2, v3);
+
 		// assuming regular mesh with unit spacing
 		assertEquals(1.0, dist, EPSILON, "The distance between adjacent cell centers should be 1.0");
 	}
@@ -137,7 +155,6 @@ void testMeshIrregularLayers() {
 	bool foundThick = false;
 
 	for (const auto &c : mesh.getCells()) {
-		std::cout << "Cell ID: " << c.id << ", Volume: " << c.volume << ", VolumeInv: " << c.volumeInv << "\n";
 		if (std::abs(c.volume - 1.0) < EPSILON)
 			foundThin = true;
 		if (std::abs(c.volume - 9.0) < EPSILON)
