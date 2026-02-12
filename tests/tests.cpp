@@ -1,5 +1,6 @@
 #include "test_mesh.hpp"
 #include "test_vector.hpp"
+#include "test_face.hpp"
 
 #include <iostream>
 #include <string>
@@ -23,6 +24,12 @@ int main() {
 	runSuite("Vector Geometric Operations", testVectorGeometricOperations);
 	runSuite("Vector Rotations", testVectorRotation);
 	runSuite("Vector Edge Cases", testVectorEdgeCases);
+
+    runSuite("Face Triangle", testTriangleFace);
+    runSuite("Face Quad", testQuadFace);
+    runSuite("Face Equality", testFaceEqualityAndHash);
+    runSuite("Face Setter", testFaceSetters);
+    runSuite("Face Degenerate", testDegenerateFace);
 
 	runSuite("Mesh Connectivity", testMeshConnectivity);
 	runSuite("Mesh Boundary Conditions", testMeshBoundaries);
