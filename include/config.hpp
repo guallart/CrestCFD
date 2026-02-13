@@ -1,6 +1,6 @@
 #pragma once
 
-#define CFL 0.5
+#define CFL 0.01
 #define GAMMA 1.4
 #define EPSILON 1e-6
 #define MAX_DT 1e-2

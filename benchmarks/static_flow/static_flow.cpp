@@ -24,8 +24,8 @@ int main() {
 
 	size_t count = 0;
 	while (!mesh.checkNans()) {
-		solver.updateStep();
-		std::cout << std::format("Time: {:.4f} s\n", solver.time);
+		double dt = solver.updateStep();
+		std::cout << std::format("{:>4}   t={:.5f}   dt={:.3e}\n", count, solver.time, dt);
 		auto fileName = std::format("./benchmarks/static_flow/outputs/mesh_output_{:03}.vtk", count++);
 		saveToVtk(mesh, fileName);
 	}

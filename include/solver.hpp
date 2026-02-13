@@ -150,7 +150,7 @@ class Solver {
 		}
 	}
 
-	void updateStep() {
+	double updateStep() {
 		setBoundaryConditions();
 		computeGradients();
 		reconstructAtFaces();
@@ -175,6 +175,7 @@ class Solver {
 		}
 
 		time += dt;
+		return dt;
 	}
 
 	void solve(double totalTime) {
