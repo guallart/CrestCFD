@@ -54,3 +54,14 @@ double toRadians(double degrees) {
 double toDegrees(double radians) {
 	return radians * 180.0 / PI;
 }
+
+double venkatakrishnan(double delta_lim, double delta_proj, double epsilon_sq) {
+	if (std::abs(delta_proj) < EPSILON)
+		return 1.0;
+
+	double num = (delta_lim * delta_lim + epsilon_sq) * delta_proj + 2.0 * (delta_proj * delta_proj) * delta_lim;
+	double den =
+		(delta_lim * delta_lim + 2.0 * (delta_proj * delta_proj) + delta_lim * delta_proj + epsilon_sq) * delta_proj;
+
+	return num / den;
+}

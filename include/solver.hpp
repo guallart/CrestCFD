@@ -16,9 +16,11 @@ class Solver {
 	double dt;
 	double charDist;
 	std::function<void(const Vector &, Conserved &)> setInletBC;
+	std::vector<double> cellLimiters;
 
 	Solver(Mesh &mesh) : mesh(mesh) {
 		charDist = std::min(mesh.dx, mesh.dy);
+		cellLimiters.resize(mesh.cells.size(), 1.0);
 	}
 
 	void init() {
@@ -37,30 +39,97 @@ class Solver {
 		return std::min(dt, MAX_DT);
 	}
 
-	double getSlopeLimiter() {
-		// TODO
-		return 0.5;
+	// --- Venkatakrishnan Helper ---
+	// delta_lim: The max allowed difference (U_max - U_c) or (U_min - U_c)
+	// delta_proj: The projected difference (grad * r)
+	// epsilon_sq: Threshold parameter to prevent limiting small oscillations
+	double venkatakrishnan(double delta_lim, double delta_proj, double epsilon_sq) {
+		// If the projected change is tiny, don't limit (avoid div by zero)
+		if (std::abs(delta_proj) < 1e-12)
+			return 1.0;
+
+		// Standard Venkatakrishnan formula
+		double num = (delta_lim * delta_lim + epsilon_sq) * delta_proj + 2.0 * (delta_proj * delta_proj) * delta_lim;
+		double den = (delta_lim * delta_lim + 2.0 * (delta_proj * delta_proj) + delta_lim * delta_proj + epsilon_sq) *
+					 delta_proj;
+
+		return num / den;
+	}
+
+	void computeSlopeLimiters() {
+		constexpr double K = 5.0;
+
+		std::vector<double> rhoMin(mesh.cells.size());
+		std::vector<double> rhoMax(mesh.cells.size());
+
+		for (size_t i = 0; i < mesh.cells.size(); ++i) {
+			rhoMin[i] = mesh.cells[i].U.rho;
+			rhoMax[i] = mesh.cells[i].U.rho;
+		}
+
+		for (const Face &f : mesh.faces) {
+			double rhoL = mesh.cells[f.cellL].U.rho;
+			double rhoR = mesh.cells[f.cellR].U.rho;
+
+			rhoMin[f.cellL] = std::min(rhoMin[f.cellL], rhoL);
+			rhoMin[f.cellR] = std::min(rhoMin[f.cellR], rhoR);
+			rhoMax[f.cellL] = std::max(rhoMax[f.cellL], rhoL);
+			rhoMax[f.cellR] = std::max(rhoMax[f.cellR], rhoR);
+		}
+
+		for (size_t i = 0; i < mesh.cells.size(); ++i) {
+			Cell &c = mesh.cells[i];
+
+			double phi_c = 1.0;
+			double dx_sq = c.volume;
+			double dx = std::sqrt(dx_sq);
+			double epsilon = K * dx;
+			double epsilon_sq = epsilon * epsilon * epsilon;
+
+			epsilon_sq = std::pow(K * dx, 3);
+
+			for (size_t fIdx : c.facesIdx) {
+				const Face &f = mesh.faces[fIdx];
+				Vector r_vec = f.center - c.center;
+				double delta_proj = c.grads.rho.dot(r_vec);
+				double phi_f = 1.0;
+
+				if (delta_proj > EPSILON){
+					double delta_max = rhoMax[i] - c.U.rho;
+					phi_f = venkatakrishnan(delta_max, delta_proj, epsilon_sq);
+				} else if (delta_proj < -EPSILON) {
+					double delta_min = rhoMin[i] - c.U.rho;
+					phi_f = venkatakrishnan(delta_min, delta_proj, epsilon_sq);
+				}
+
+				phi_c = std::min(phi_c, phi_f);
+			}
+
+			cellLimiters[i] = std::max(0.0, phi_c);
+		}
 	}
 
 	void reconstructAtFaces() {
 		for (Face &f : mesh.faces) {
 			Cell &cL = mesh.cells[f.cellL];
 			Cell &cR = mesh.cells[f.cellR];
-			double phi = getSlopeLimiter();
+
+			double phiL = cellLimiters[f.cellL];
+            double phiR = cellLimiters[f.cellR];
 
 			Vector r_L = f.center - cL.center;
-			f.UL.rho = cL.U.rho + phi * cL.grads.rho.dot(r_L);
-			f.UL.ru = cL.U.ru + phi * cL.grads.ru.dot(r_L);
-			f.UL.rv = cL.U.rv + phi * cL.grads.rv.dot(r_L);
-			f.UL.rw = cL.U.rw + phi * cL.grads.rw.dot(r_L);
-			f.UL.E = cL.U.E + phi * cL.grads.E.dot(r_L);
+			f.UL.rho = cL.U.rho + phiL * cL.grads.rho.dot(r_L);
+			f.UL.ru = cL.U.ru + phiL * cL.grads.ru.dot(r_L);
+			f.UL.rv = cL.U.rv + phiL * cL.grads.rv.dot(r_L);
+			f.UL.rw = cL.U.rw + phiL * cL.grads.rw.dot(r_L);
+			f.UL.E = cL.U.E + phiL * cL.grads.E.dot(r_L);
 
 			Vector r_R = f.center - cR.center;
-			f.UR.rho = cR.U.rho + phi * cR.grads.rho.dot(r_R);
-			f.UR.ru = cR.U.ru + phi * cR.grads.ru.dot(r_R);
-			f.UR.rv = cR.U.rv + phi * cR.grads.rv.dot(r_R);
-			f.UR.rw = cR.U.rw + phi * cR.grads.rw.dot(r_R);
-			f.UR.E = cR.U.E + phi * cR.grads.E.dot(r_R);
+			f.UR.rho = cR.U.rho + phiR * cR.grads.rho.dot(r_R);
+			f.UR.ru = cR.U.ru + phiR * cR.grads.ru.dot(r_R);
+			f.UR.rv = cR.U.rv + phiR * cR.grads.rv.dot(r_R);
+			f.UR.rw = cR.U.rw + phiR * cR.grads.rw.dot(r_R);
+			f.UR.E = cR.U.E + phiR * cR.grads.E.dot(r_R);
 		}
 	}
 
