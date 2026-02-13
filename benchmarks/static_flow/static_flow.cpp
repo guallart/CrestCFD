@@ -25,7 +25,17 @@ int main() {
 	size_t count = 0;
 	while (!mesh.checkNans()) {
 		double dt = solver.updateStep();
-		std::cout << std::format("{:>4}   t={:.5f}   dt={:.3e}\n", count, solver.time, dt);
+
+        double maxVcells = 0.0;
+        double maxVghost = 0.0;
+        for (const Cell &g : mesh.getGhostCells()) {
+            maxVghost = std::max(maxVghost, g.getVelocityMag());
+        }
+        for (const Cell &c : mesh.getCells()) {
+            maxVcells = std::max(maxVcells, c.getVelocityMag());
+        }
+
+		std::cout << std::format("{:>4}   t={:.5f}   dt={:.3e}   maxU={:.5f}   maxUg={:.5f}\n", count, solver.time, dt, maxVcells, maxVghost);
 		auto fileName = std::format("./benchmarks/static_flow/outputs/static_{:03}.vtk", count++);
 		saveToVtk(mesh, fileName);
 	}

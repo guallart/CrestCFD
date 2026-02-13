@@ -17,10 +17,12 @@ class Solver {
 	double charDist;
 	std::function<void(const Vector &, Conserved &)> setInletBC;
 	std::vector<double> cellLimiters;
+	std::vector<Conserved> UOld;
 
 	Solver(Mesh &mesh) : mesh(mesh) {
 		charDist = std::min(mesh.dx, mesh.dy);
 		cellLimiters.resize(mesh.cells.size(), 1.0);
+		UOld.resize(mesh.cellCount);
 	}
 
 	void init() {
@@ -94,7 +96,7 @@ class Solver {
 				double delta_proj = c.grads.rho.dot(r_vec);
 				double phi_f = 1.0;
 
-				if (delta_proj > EPSILON){
+				if (delta_proj > EPSILON) {
 					double delta_max = rhoMax[i] - c.U.rho;
 					phi_f = venkatakrishnan(delta_max, delta_proj, epsilon_sq);
 				} else if (delta_proj < -EPSILON) {
@@ -115,7 +117,7 @@ class Solver {
 			Cell &cR = mesh.cells[f.cellR];
 
 			double phiL = cellLimiters[f.cellL];
-            double phiR = cellLimiters[f.cellR];
+			double phiR = cellLimiters[f.cellR];
 
 			Vector r_L = f.center - cL.center;
 			f.UL.rho = cL.U.rho + phiL * cL.grads.rho.dot(r_L);
@@ -219,39 +221,62 @@ class Solver {
 		}
 	}
 
-	double updateStep() {
+	void computeResiduals() {
 		setBoundaryConditions();
 		computeGradients();
+		computeSlopeLimiters();
 		reconstructAtFaces();
-
-		double dt = computeTimeStep();
 		solveRusanov();
+	}
 
-		for (Cell &c : mesh.getCells()) {
-			Conserved totalFlux;
+	void applyRKStage(double dt, double alpha, double beta) {
+		for (size_t i = 0; i < mesh.cellCount; ++i) {
+			Cell &c = mesh.cells[i];
+
+			Conserved fluxDivergence;
 			for (size_t fIdx : c.facesIdx) {
 				const Face &f = mesh.faces[fIdx];
-				if (c.id == f.cellL) {
-					totalFlux -= f.flux * f.area;
-				} else {
-					totalFlux += f.flux * f.area;
-				}
+				double sign = c.id == f.cellL ? -1.0 : 1.0;
+				fluxDivergence += sign * f.flux * f.area;
 			}
 
-			c.U += totalFlux * (dt * c.volumeInv);
-			c.U.rw -= c.U.rho * GRAVITY * dt;
-			c.U.E -= c.U.rw * GRAVITY * dt;
+			Conserved dU_dt_flux = fluxDivergence * c.volumeInv;
+			Conserved source;
+			source.rw = -c.U.rho * GRAVITY;
+			source.E = -c.U.rw * GRAVITY;
+
+			Conserved L_U = dU_dt_flux + source;
+
+			c.U = UOld[i] * alpha + (c.U + L_U * dt) * beta;
 		}
+	}
+
+	double updateStep() {
+		double dt = computeTimeStep();
+
+		for (size_t i = 0; i < mesh.cellCount; ++i) {
+			UOld[i] = mesh.cells[i].U;
+		}
+
+		computeResiduals();
+		applyRKStage(dt, 0.0, 1.0);
+
+		computeResiduals();
+		applyRKStage(dt, 3.0 / 4.0, 1.0 / 4.0);
+
+		computeResiduals();
+		applyRKStage(dt, 1.0 / 3.0, 2.0 / 3.0);
 
 		time += dt;
 		return dt;
 	}
 
 	void solve(double totalTime) {
-		double currentTime = 0.0;
-		while (currentTime < totalTime) {
-			updateStep();
-			std::cout << std::format("Time: {:.3f} / {:.3f} (dt: {:.3e})\n", currentTime, totalTime, dt);
+		computeSlopeLimiters();
+
+		while (time < totalTime) {
+			double dt = updateStep();
+			std::cout << std::format("Time: {:.3f} / {:.3f} (dt: {:.3e})\n", time, totalTime, dt);
 		}
 	}
 };

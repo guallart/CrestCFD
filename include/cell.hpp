@@ -101,6 +101,10 @@ class Cell {
 		return ghost;
 	}
 
+	double getVelocityMag() const {
+		return std::sqrt((U.ru * U.ru + U.ru * U.ru + U.ru * U.ru) / (U.rho * U.rho));
+	}
+
 	void setSlipWallBC(const Cell &inner, const Vector normal) {
 		Vector vInner = Vector(inner.U.ru, inner.U.rv, inner.U.rw) / inner.U.rho;
 		Vector vGhost = vInner - 2.0 * vInner.dot(normal) * normal;
@@ -154,4 +158,4 @@ template <> struct hash<Cell> {
 		return f.id;
 	}
 };
-}
+} // namespace std

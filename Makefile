@@ -3,13 +3,13 @@ ifeq ($(OS),Windows_NT)
     RM    := if exist bin rmdir /s /q bin
     EXE   := .exe
     SEP   := \\
-    MKDIR_STATIC = if not exist benchmarks\static_flow\bin mkdir benchmarks\static_flow\bin
+    MKDIR_STATIC := if not exist benchmarks\static_flow\bin mkdir benchmarks\static_flow\bin
 else
     MKDIR := mkdir -p bin
     RM    := rm -rf bin
     EXE   :=
     SEP   := /
-    MKDIR_STATIC = mkdir -p benchmarks/static_flow/bin
+    MKDIR_STATIC := mkdir -p benchmarks/static_flow/bin
 endif
 
 CXX      := g++
