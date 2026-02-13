@@ -267,7 +267,7 @@ class Solver {
 		applyRKStage(dt, c1, c2);
 
 		computeResiduals();
-		constexpr double c3 = 1.0 / 4.0;
+		constexpr double c3 = 1.0 / 3.0;
 		constexpr double c4 = 2.0 / 3.0;
 		applyRKStage(dt, c3, c4);
 
