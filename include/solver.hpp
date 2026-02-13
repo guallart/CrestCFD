@@ -69,11 +69,15 @@ class Solver {
 			Cell &cL = mesh.cells[face.cellL];
 			Cell &cR = mesh.cells[face.cellR];
 
-			double avgRho = 0.5 * (cL.U.rho + cR.U.rho);
-			double avgRu = 0.5 * (cL.U.ru + cR.U.ru);
-			double avgRv = 0.5 * (cL.U.rv + cR.U.rv);
-			double avgRw = 0.5 * (cL.U.rw + cR.U.rw);
-			double avgE = 0.5 * (cL.U.E + cR.U.E);
+			double distL = (cL.center - face.center).normSq();
+			double distR = (cR.center - face.center).normSq();
+			double w = distL / (distL + distR);
+
+			double avgRho = w * cL.U.rho + (1 - w) * cR.U.rho;
+			double avgRu = w * cL.U.ru + (1 - w) * cR.U.ru;
+			double avgRv = w * cL.U.rv + (1 - w) * cR.U.rv;
+			double avgRw = w * cL.U.rw + (1 - w) * cR.U.rw;
+			double avgE = w * cL.U.E + (1 - w) * cR.U.E;
 
 			Vector geometricFlux = face.normal * face.area;
 
