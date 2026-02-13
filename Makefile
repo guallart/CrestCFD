@@ -3,11 +3,13 @@ ifeq ($(OS),Windows_NT)
     RM    := if exist bin rmdir /s /q bin
     EXE   := .exe
     SEP   := \\
+    MKDIR_STATIC = if not exist benchmarks\static_flow\bin mkdir benchmarks\static_flow\bin
 else
     MKDIR := mkdir -p bin
     RM    := rm -rf bin
     EXE   :=
     SEP   := /
+    MKDIR_STATIC = mkdir -p benchmarks/static_flow/bin
 endif
 
 CXX      := g++
@@ -16,8 +18,14 @@ CPPFLAGS := -Iinclude -Isource
 
 SRC      := source/main.cpp
 BIN      := bin/ClimateFlowSolver$(EXE)
+
 TEST_SRC := tests/tests.cpp
 TEST_BIN := bin/tests$(EXE)
+
+STATIC_FLOW_SRC := benchmarks/static_flow/static_flow.cpp
+STATIC_FLOW_BIN := benchmarks/static_flow/bin/static_flow$(EXE)
+
+.PHONY: all run clean test static_flow
 
 all: $(BIN)
 
@@ -29,13 +37,17 @@ test: $(TEST_BIN)
 
 clean:
 	@$(RM)
+	@$(RM) benchmarks/static_flow/bin
+
+static_flow: $(STATIC_FLOW_SRC)
+	@$(MKDIR_STATIC)
+	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(STATIC_FLOW_SRC) -o $(STATIC_FLOW_BIN)
+	.$(SEP)$(STATIC_FLOW_BIN)
 
 $(BIN): $(SRC)
 	@$(MKDIR)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< -o $@
 
-$(TEST_BIN): $(TEST_SRC) $(CORE_SRC)
+$(TEST_BIN): $(TEST_SRC)
 	@$(MKDIR)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $^ -o $@
-
-.PHONY: all run clean test
