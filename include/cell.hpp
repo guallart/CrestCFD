@@ -112,6 +112,10 @@ class Cell {
 		U.E = U.getEnergy(inner.U.getPressure());
 	}
 
+	void setInletBC(const Conserved inlet) {
+		U = inlet;
+	}
+
 	void setInletBC(const Vector &velocityIn) {
 		U.setToAdiabaticEq(center.z);
 

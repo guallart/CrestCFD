@@ -5,6 +5,9 @@
 #include "face.hpp"
 #include "mesh.hpp"
 #include "profiles.hpp"
+#include "vector.hpp"
+
+#include <functional>
 
 class Solver {
   public:
@@ -12,6 +15,7 @@ class Solver {
 	double time = 0.0;
 	double dt;
 	double charDist;
+	std::function<void(const Vector &, Conserved &)> setInletBC;
 
 	Solver(Mesh &mesh) : mesh(mesh) {
 		charDist = std::min(mesh.dx, mesh.dy);
@@ -134,8 +138,7 @@ class Solver {
 				if (f.type == FaceType::Interior) {
 					continue;
 				} else if (f.type == FaceType::Inlet) {
-					Vector velocityIn = getInletVelocityProfile(f.center);
-					ghost.setInletBC(velocityIn);
+					setInletBC(ghost.center, ghost.U);
 				} else if (f.type == FaceType::Outlet) {
 					const Cell &inner = mesh.cells[ghost.innerCellIdx];
 					ghost.setOutletBC(inner);
@@ -147,7 +150,7 @@ class Solver {
 		}
 	}
 
-	double updatePhysics() {
+	void updateStep() {
 		setBoundaryConditions();
 		computeGradients();
 		reconstructAtFaces();
@@ -171,14 +174,13 @@ class Solver {
 			c.U.E -= c.U.rw * GRAVITY * dt;
 		}
 
-		return dt;
+		time += dt;
 	}
 
 	void solve(double totalTime) {
 		double currentTime = 0.0;
 		while (currentTime < totalTime) {
-			double dt = updatePhysics();
-			currentTime += dt;
+			updateStep();
 			std::cout << std::format("Time: {:.3f} / {:.3f} (dt: {:.3e})\n", currentTime, totalTime, dt);
 		}
 	}

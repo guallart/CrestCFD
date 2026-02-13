@@ -35,12 +35,11 @@ int main() {
 	size_t count = 0;
 	while (!mesh.checkNans()) {
 		std::cout << std::format("Time: {:.4f} s\n", solver.time);
-		double dt = solver.updatePhysics();
+		double dt = solver.updateStep();
 		solver.time += dt;
 		auto fileName = std::format("./outputs/mesh_output_{:03}.vtk", count++);
 		saveToVtk(mesh, fileName);
 	}
-
 	
 	return 0;
 }
