@@ -26,7 +26,7 @@ int main() {
 	while (!mesh.checkNans()) {
 		double dt = solver.updateStep();
 		std::cout << std::format("{:>4}   t={:.5f}   dt={:.3e}\n", count, solver.time, dt);
-		auto fileName = std::format("./benchmarks/static_flow/outputs/mesh_output_{:03}.vtk", count++);
+		auto fileName = std::format("./benchmarks/static_flow/outputs/static_{:03}.vtk", count++);
 		saveToVtk(mesh, fileName);
 	}
 
