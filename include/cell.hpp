@@ -101,7 +101,7 @@ class Cell {
 		return ghost;
 	}
 
-	void setTerrainBC(const Cell &inner, const Vector normal) {
+	void setSlipWallBC(const Cell &inner, const Vector normal) {
 		Vector vInner = Vector(inner.U.ru, inner.U.rv, inner.U.rw) / inner.U.rho;
 		Vector vGhost = vInner - 2.0 * vInner.dot(normal) * normal;
 

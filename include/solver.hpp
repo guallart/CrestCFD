@@ -141,7 +141,7 @@ class Solver {
 					ghost.setOutletBC(inner);
 				} else { // f.type == FaceType::Terrain
 					const Cell &inner = mesh.cells[ghost.innerCellIdx];
-					ghost.setTerrainBC(inner, f.normal);
+					ghost.setSlipWallBC(inner, f.normal);
 				}
 			}
 		}

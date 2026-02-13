@@ -141,7 +141,7 @@ void testCellTerrainBC() {
 	Vector wallNormal(0, 1, 0);
 
 	Cell ghost;
-	ghost.setTerrainBC(inner, wallNormal);
+	ghost.setSlipWallBC(inner, wallNormal);
 
 	assertEquals(10.0, ghost.U.ru, EPSILON, "Tangential velocity preserved");
 	assertEquals(5.0, ghost.U.rv, EPSILON, "Normal velocity reflected");
