@@ -39,10 +39,10 @@ int main() {
 	runSuite("Cell Outlet BC", testCellOutletBC);
 	runSuite("Cell Sky BC", testCellSkyBC);
 
-	// runSuite("Mesh Connectivity", testMeshConnectivity);
-	// runSuite("Mesh Boundary Conditions", testMeshBoundaries);
-	// runSuite("Mesh Irregular Layers", testMeshIrregularLayers);
-	// runSuite("Mesh Volume", testMeshVolume);
+	runSuite("Mesh Connectivity", testMeshConnectivity);
+	runSuite("Mesh Boundary Conditions", testMeshBoundaries);
+	runSuite("Mesh Irregular Layers", testMeshIrregularLayers);
+	runSuite("Mesh Volume", testMeshVolume);
 
 	std::cout << "\nAll Tests Passed Successfully" << std::endl;
 	return 0;

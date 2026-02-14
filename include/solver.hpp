@@ -85,10 +85,7 @@ class Solver {
 			double phi_c = 1.0;
 			double dx_sq = c.volume;
 			double dx = std::sqrt(dx_sq);
-			double epsilon = K * dx;
-			double epsilon_sq = epsilon * epsilon * epsilon;
-
-			epsilon_sq = std::pow(K * dx, 3);
+			double epsilon_sq = std::pow(K * dx, 3);
 
 			for (size_t fIdx : c.facesIdx) {
 				const Face &f = mesh.faces[fIdx];
@@ -146,7 +143,7 @@ class Solver {
 
 			double distL = (cL.center - face.center).normSq();
 			double distR = (cR.center - face.center).normSq();
-			double w = distL / (distL + distR);
+			double w = distR / (distL + distR);
 
 			double avgRho = w * cL.U.rho + (1 - w) * cR.U.rho;
 			double avgRu = w * cL.U.ru + (1 - w) * cR.U.ru;
@@ -156,29 +153,33 @@ class Solver {
 
 			Vector geometricFlux = face.normal * face.area;
 
-			cL.grads.rho = cL.grads.rho + geometricFlux * avgRho;
-			cL.grads.ru = cL.grads.ru + geometricFlux * avgRu;
-			cL.grads.rv = cL.grads.rv + geometricFlux * avgRv;
-			cL.grads.rw = cL.grads.rw + geometricFlux * avgRw;
-			cL.grads.E = cL.grads.E + geometricFlux * avgE;
+			cL.grads.rho += geometricFlux * avgRho;
+			cL.grads.ru += geometricFlux * avgRu;
+			cL.grads.rv += geometricFlux * avgRv;
+			cL.grads.rw += geometricFlux * avgRw;
+			cL.grads.E += geometricFlux * avgE;
 
-			cR.grads.rho = cR.grads.rho - geometricFlux * avgRho;
-			cR.grads.ru = cR.grads.ru - geometricFlux * avgRu;
-			cR.grads.rv = cR.grads.rv - geometricFlux * avgRv;
-			cR.grads.rw = cR.grads.rw - geometricFlux * avgRw;
-			cR.grads.E = cR.grads.E - geometricFlux * avgE;
+			cR.grads.rho -= geometricFlux * avgRho;
+			cR.grads.ru -= geometricFlux * avgRu;
+			cR.grads.rv -= geometricFlux * avgRv;
+			cR.grads.rw -= geometricFlux * avgRw;
+			cR.grads.E -= geometricFlux * avgE;
 		}
 
-		for (Cell &c : mesh.getAllCells()) {
+		for (Cell &c : mesh.getCells()) {
 			c.grads.rho *= c.volumeInv;
 			c.grads.ru *= c.volumeInv;
 			c.grads.rv *= c.volumeInv;
 			c.grads.rw *= c.volumeInv;
 			c.grads.E *= c.volumeInv;
 		}
+
+		for (Cell &g : mesh.getGhostCells()) {
+			g.grads.reset();
+		}
 	}
 
-	void solveRusanov() {
+	void computeFluxesRusanov() {
 		for (auto &f : mesh.faces) {
 			Vector vL = Vector(f.UL.ru, f.UL.rv, f.UL.rw) / f.UL.rho;
 			Vector vR = Vector(f.UR.ru, f.UR.rv, f.UR.rw) / f.UR.rho;
@@ -204,19 +205,24 @@ class Solver {
 
 	void setBoundaryConditions() {
 		for (Cell &ghost : mesh.getGhostCells()) {
-			for (size_t fIdx : ghost.facesIdx) {
-				const Face &f = mesh.faces[fIdx];
-				if (f.type == FaceType::Interior) {
-					continue;
-				} else if (f.type == FaceType::Inlet) {
-					setInletBC(ghost.center, ghost.U);
-				} else if (f.type == FaceType::Outlet) {
-					const Cell &inner = mesh.cells[ghost.innerCellIdx];
-					ghost.setOutletBC(inner);
-				} else { // f.type == FaceType::Terrain
-					const Cell &inner = mesh.cells[ghost.innerCellIdx];
-					ghost.setSlipWallBC(inner, f.normal);
-				}
+			const Face &f = mesh.faces[ghost.facesIdx[0]];
+
+			if (f.type == FaceType::Inlet) {
+				// setInletBC(ghost.center, ghost.U);
+				const Cell &inner = mesh.cells[ghost.innerCellIdx];
+				ghost.setSlipWallBC(inner, f.normal);
+			} else if (f.type == FaceType::Outlet) {
+				// const Cell &inner = mesh.cells[ghost.innerCellIdx];
+				// ghost.setOutletBC(inner);
+				const Cell &inner = mesh.cells[ghost.innerCellIdx];
+				ghost.setSlipWallBC(inner, f.normal);
+			} else if (f.type == FaceType::Sky) {
+				// ghost.setSkyBC();
+				const Cell &inner = mesh.cells[ghost.innerCellIdx];
+				ghost.setSlipWallBC(inner, f.normal);
+			} else { // f.type == FaceType::Terrain
+				const Cell &inner = mesh.cells[ghost.innerCellIdx];
+				ghost.setSlipWallBC(inner, f.normal);
 			}
 		}
 	}
@@ -226,7 +232,7 @@ class Solver {
 		computeGradients();
 		computeSlopeLimiters();
 		reconstructAtFaces();
-		solveRusanov();
+		computeFluxesRusanov();
 	}
 
 	void applyRKStage(double dt, double alpha, double beta) {
@@ -247,7 +253,7 @@ class Solver {
 
 			Conserved L_U = dU_dt_flux + source;
 
-			c.U = UOld[i] * alpha + (c.U + L_U * dt) * beta;
+			c.U = alpha * UOld[i] + beta * (c.U + L_U * dt);
 		}
 	}
 
@@ -262,14 +268,10 @@ class Solver {
 		applyRKStage(dt, 0.0, 1.0);
 
 		computeResiduals();
-		constexpr double c1 = 3.0 / 4.0;
-		constexpr double c2 = 1.0 / 4.0;
-		applyRKStage(dt, c1, c2);
+		applyRKStage(dt, 3.0 / 4.0, 1.0 / 4.0);
 
 		computeResiduals();
-		constexpr double c3 = 1.0 / 3.0;
-		constexpr double c4 = 2.0 / 3.0;
-		applyRKStage(dt, c3, c4);
+		applyRKStage(dt, 1.0 / 3.0, 2.0 / 3.0);
 
 		time += dt;
 		return dt;

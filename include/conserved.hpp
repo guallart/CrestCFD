@@ -51,6 +51,18 @@ struct Conserved {
 		return p0 * std::pow(base, GAMMA / (GAMMA - 1.0));
 	}
 
+	static double EqRho(double z) {
+		constexpr double R = UNIVERSAL_GAS_CONSTANT / AIR_MOLAR_MASS;
+		constexpr double g = GRAVITY;
+		constexpr double T0 = TEMPERATURE_SEA_LEVEL;
+		constexpr double p0 = PRESSURE_SEA_LEVEL;
+		constexpr double lapseFactor = ((GAMMA - 1.0) / GAMMA) * (g / (R * T0));
+		constexpr double rho0 = p0 / (R * T0);
+
+		double base = 1.0 - (lapseFactor * z);
+		return rho0 * std::pow(base, 1.0 / (GAMMA - 1.0));
+	}
+
 	void setToAdiabaticEq(double z) {
 		constexpr double R = UNIVERSAL_GAS_CONSTANT / AIR_MOLAR_MASS;
 		constexpr double g = GRAVITY;
@@ -66,6 +78,15 @@ struct Conserved {
 		rv = 0.0;
 		rw = 0.0;
 		E = p0 * std::pow(base, GAMMA / (GAMMA - 1.0)) / (GAMMA - 1.0);
+	}
+
+	Conserved &mult(const Conserved &other) {
+		rho *= other.rho;
+		ru *= other.ru;
+		rv *= other.rv;
+		rw *= other.rw;
+		E *= other.E;
+		return (*this);
 	}
 
 	friend Conserved operator+(Conserved lhs, const Conserved &rhs) {

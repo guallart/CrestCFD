@@ -102,7 +102,7 @@ class Cell {
 	}
 
 	double getVelocityMag() const {
-		return std::sqrt((U.ru * U.ru + U.ru * U.ru + U.ru * U.ru) / (U.rho * U.rho));
+		return std::sqrt((U.ru * U.ru + U.rv * U.rv + U.rw * U.rw) / (U.rho * U.rho));
 	}
 
 	void setSlipWallBC(const Cell &inner, const Vector normal) {
@@ -113,7 +113,12 @@ class Cell {
 		U.ru = inner.U.rho * vGhost.x;
 		U.rv = inner.U.rho * vGhost.y;
 		U.rw = inner.U.rho * vGhost.z;
-		U.E = U.getEnergy(inner.U.getPressure());
+
+		double pInner = inner.U.getPressure();
+		double dz = center.z - inner.center.z;
+		double pGhost = pInner - inner.U.rho * GRAVITY * dz;
+
+		U.E = U.getEnergy(pGhost);
 	}
 
 	void setInletBC(const Conserved inlet) {
@@ -132,15 +137,15 @@ class Cell {
 	}
 
 	void setOutletBC(const Cell &inner) {
-		U.rho = inner.U.rho;
-
 		Vector vInner = Vector(inner.U.ru, inner.U.rv, inner.U.rw) / inner.U.rho;
+
+		U.rho = Conserved::EqRho(center.z);
 		U.ru = U.rho * vInner.x;
 		U.rv = U.rho * vInner.y;
 		U.rw = U.rho * vInner.z;
 
-		double pressure = Conserved::EqPressure(inner.center.z);
-		U.E = U.getEnergy(pressure);
+		double pGhost = Conserved::EqPressure(center.z);
+		U.E = U.getEnergy(pGhost);
 	}
 
 	void setSkyBC() {
