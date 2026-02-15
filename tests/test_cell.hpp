@@ -45,12 +45,12 @@ void testCellProperties() {
 	std::vector<Vector> vertices;
 	vertices.emplace_back(0, 0, 0); // 0
 	vertices.emplace_back(2, 0, 0); // 1
-	vertices.emplace_back(2, 2, 0); // 2
-	vertices.emplace_back(0, 2, 0); // 3
-	vertices.emplace_back(0, 0, 2); // 4
-	vertices.emplace_back(2, 0, 2); // 5
-	vertices.emplace_back(2, 2, 2); // 6
-	vertices.emplace_back(0, 2, 2); // 7
+	vertices.emplace_back(2, 5, 0); // 2
+	vertices.emplace_back(0, 5, 0); // 3
+	vertices.emplace_back(0, 0, 3); // 4
+	vertices.emplace_back(2, 0, 3); // 5
+	vertices.emplace_back(2, 5, 3); // 6
+	vertices.emplace_back(0, 5, 3); // 7
 
 	const Vector &v0 = vertices[0];
 	const Vector &v1 = vertices[1];
@@ -94,10 +94,10 @@ void testCellProperties() {
 	cell.build(vertices, faces);
 
 	assertEquals(1.0, cell.center.x);
-	assertEquals(1.0, cell.center.y);
-	assertEquals(1.0, cell.center.z);
-	assertEquals(8.0, cell.volume);
-	assertEquals(0.125, cell.volumeInv);
+	assertEquals(2.5, cell.center.y);
+	assertEquals(3.0 / 2.0, cell.center.z);
+	assertEquals(30.0, cell.volume);
+	assertEquals(1.0 / 30.0, cell.volumeInv);
 }
 
 void testCellGhostGeneration() {
@@ -168,21 +168,22 @@ void testCellInletBC() {
 }
 
 void testCellOutletBC() {
+	double z = 100.0;
+	Conserved adiabatic = Conserved::AdiabaticEq(z);
+
 	Cell inner;
-	inner.center = Vector(0.0, 0.0, 1.0);
-	inner.U.rho = 1.2;
-	inner.U.ru = 100.0 * 1.2;
-	inner.U.rv = -5.0;
-	inner.U.rw = 10.0;
-	inner.U.E = 250000.0;
+	inner.center = Vector(0.0, 0.0, z);
+	inner.U.setToAdiabaticEq(z);
+	inner.U.ru = 10.0;
+	inner.U.rv = 5.0;
+	inner.U.rw = -3.0;
 
 	Cell ghost;
+	ghost.center = Vector(1.0, 0.0, z);
 	ghost.setOutletBC(inner);
 
-	// assertEquals(inner.U.rho, ghost.U.rho, EPSILON, "Outlet Density mismatch");
-	// assertEquals(inner.U.ru, ghost.U.ru, EPSILON, "Outlet Momentum X mismatch");
-	// assertEquals(inner.U.rv, ghost.U.rv, EPSILON, "Outlet Momentum Y mismatch");
-	// assertEquals(inner.U.rw, ghost.U.rw, EPSILON, "Outlet Momentum Z mismatch");
+	assertEquals(adiabatic.rho, ghost.U.rho, EPSILON, "unexpected rho value");
+	assertEquals(adiabatic.E, ghost.U.E, EPSILON, "unexpected E value");
 }
 
 void testCellSkyBC() {

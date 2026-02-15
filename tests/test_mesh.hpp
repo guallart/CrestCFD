@@ -42,10 +42,9 @@ void testMeshConnectivity() {
 		assertEquals(1.0, cell.volume, EPSILON, "Each cell should have a volume of 1.0 in a regular mesh");
 		assertEquals(1.0, cell.volumeInv, EPSILON, "Each cell should have a volumeInv of 1.0 in a regular mesh");
 
-		for (size_t fIdx : cell.facesIdx) {
-			assert(fIdx < faceCount && "Face index should be valid");
-
+		for (size_t fIdx : cell.facesIdx) {			
 			const Face &face = mesh.faces[fIdx];
+			assert(fIdx < faceCount && "Face index should be valid");
 			assert(face.cellL < totalCellCount && "Face cellL should be valid");
 			assert(face.cellR < totalCellCount && "Face cellR should be valid");
 			assert((face.cellL == cell.id || face.cellR == cell.id) && "Face should reference the current cell");
@@ -83,9 +82,9 @@ void testMeshConnectivity() {
 		const Cell &cellR = mesh.cells[face.cellR];
 		double dist = (cellR.center - cellL.center).norm();
 
-		assert(face.normal.x >= -EPSILON && "Normal.x < 0");
-		assert(face.normal.y >= -EPSILON && "Normal.y < 0");
-		assert(face.normal.z >= -EPSILON && "Normal.z < 0");
+		assert(face.normal.x >= -EPSILON);
+		assert(face.normal.y >= -EPSILON);
+		assert(face.normal.z >= -EPSILON);
 
 		const Vector &v0 = mesh.vertices[face.vertexIdx[0]];
 		const Vector &v1 = mesh.vertices[face.vertexIdx[1]];

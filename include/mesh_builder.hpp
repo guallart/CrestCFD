@@ -5,6 +5,7 @@
 #include "vector.hpp"
 
 #include <limits>
+#include <cassert>
 
 /*
 		 z
@@ -57,7 +58,6 @@ class MeshBuilder {
 		mesh.cellCount = Nx * Ny * Nz;
 		size_t estimatedGhosts = 2 * (Nx * Ny + Nx * Nz + Ny * Nz);
 		mesh.cells.reserve(mesh.cellCount + estimatedGhosts);
-		mesh.boundaryCellsIdx.reserve(estimatedGhosts + Nx * Ny);
 		mesh.vertices.reserve((Nx + 1) * (Ny + 1) * (Nz + 1));
 
 		// vertices
@@ -77,12 +77,13 @@ class MeshBuilder {
 		for (size_t k = 0; k < Nz; ++k) {
 			for (size_t j = 0; j < Ny; ++j) {
 				for (size_t i = 0; i < Nx + 1; ++i) {
-					Vector v0 = mesh.vertices[v_idx(i, j, k)];
-					Vector v3 = mesh.vertices[v_idx(i, j + 1, k)];
-					Vector v7 = mesh.vertices[v_idx(i, j + 1, k + 1)];
-					Vector v4 = mesh.vertices[v_idx(i, j, k + 1)];
+					const Vector &v0 = mesh.vertices[v_idx(i, j, k)];
+					const Vector &v3 = mesh.vertices[v_idx(i, j + 1, k)];
+					const Vector &v7 = mesh.vertices[v_idx(i, j + 1, k + 1)];
+					const Vector &v4 = mesh.vertices[v_idx(i, j, k + 1)];
 
 					Face face({v0, v3, v7, v4});
+					face.normal *= face.normal.x < 0.0 ? -1.0 : 1.0;
 					face.setId(mesh.faces.size());
 					face.vertexIdx = {v0.id, v3.id, v7.id, v4.id};
 					face.type = i == 0 || i == Nx ? FaceType::Inlet : FaceType::Interior;
@@ -97,12 +98,13 @@ class MeshBuilder {
 		for (size_t k = 0; k < Nz; ++k) {
 			for (size_t j = 0; j < Ny + 1; ++j) {
 				for (size_t i = 0; i < Nx; ++i) {
-					Vector v0 = mesh.vertices[v_idx(i, j, k)];
-					Vector v4 = mesh.vertices[v_idx(i, j, k + 1)];
-					Vector v5 = mesh.vertices[v_idx(i + 1, j, k + 1)];
-					Vector v1 = mesh.vertices[v_idx(i + 1, j, k)];
+					const Vector &v0 = mesh.vertices[v_idx(i, j, k)];
+					const Vector &v4 = mesh.vertices[v_idx(i, j, k + 1)];
+					const Vector &v5 = mesh.vertices[v_idx(i + 1, j, k + 1)];
+					const Vector &v1 = mesh.vertices[v_idx(i + 1, j, k)];
 
 					Face face({v0, v4, v5, v1});
+					face.normal *= face.normal.y < 0.0 ? -1.0 : 1.0;
 					face.setId(mesh.faces.size());
 					face.vertexIdx = {v0.id, v4.id, v5.id, v1.id};
 					face.type = j == 0 || j == Ny ? FaceType::Inlet : FaceType::Interior;
@@ -117,12 +119,13 @@ class MeshBuilder {
 		for (size_t k = 0; k < Nz + 1; ++k) {
 			for (size_t j = 0; j < Ny; ++j) {
 				for (size_t i = 0; i < Nx; ++i) {
-					Vector v0 = mesh.vertices[v_idx(i, j, k)];
-					Vector v1 = mesh.vertices[v_idx(i + 1, j, k)];
-					Vector v2 = mesh.vertices[v_idx(i + 1, j + 1, k)];
-					Vector v3 = mesh.vertices[v_idx(i, j + 1, k)];
+					const Vector &v0 = mesh.vertices[v_idx(i, j, k)];
+					const Vector &v1 = mesh.vertices[v_idx(i + 1, j, k)];
+					const Vector &v2 = mesh.vertices[v_idx(i + 1, j + 1, k)];
+					const Vector &v3 = mesh.vertices[v_idx(i, j + 1, k)];
 
 					Face face({v0, v1, v2, v3});
+					face.normal *= face.normal.z < 0.0 ? -1.0 : 1.0;
 					face.setId(mesh.faces.size());
 					face.vertexIdx = {v0.id, v1.id, v2.id, v3.id};
 					face.type = k == 0 ? FaceType::Sky : k == Nz ? FaceType::Terrain : FaceType::Interior;
@@ -182,10 +185,6 @@ class MeshBuilder {
 					mesh.faces[idx_front].cellL = cell.id;
 					mesh.faces[idx_bottom].cellR = cell.id;
 					mesh.faces[idx_top].cellL = cell.id;
-
-					if (i == 0 || i == Nx - 1 || j == 0 || j == Ny - 1 || k == 0 || k == Nz - 1) {
-						mesh.boundaryCellsIdx.push_back(cell.id);
-					}
 				}
 			}
 		}
@@ -211,7 +210,6 @@ class MeshBuilder {
 		mesh.vertices.shrink_to_fit();
 		mesh.faces.shrink_to_fit();
 		mesh.cells.shrink_to_fit();
-		mesh.boundaryCellsIdx.shrink_to_fit();
 
 		return mesh;
 	}

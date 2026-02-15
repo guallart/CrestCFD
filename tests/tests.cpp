@@ -30,7 +30,8 @@ int main() {
 	runSuite("Face Quad", testQuadFace);
 	runSuite("Face Equality", testFaceEqualityAndHash);
 	runSuite("Face Setter", testFaceSetters);
-	runSuite("Face Degenerate", testDegenerateFace);
+	runSuite("Face Degeneracy", testFaceDegeneracy);
+	runSuite("Face Normals", testFaceNormals);
 
 	runSuite("Cell Properties", testCellProperties);
 	runSuite("Cell Ghost", testCellGhostGeneration);

@@ -10,9 +10,9 @@
 #include <iostream>
 
 void testTriangleFace() {
-	Vector v0(0, 0, 0, 0);
-	Vector v1(1, 0, 0, 1);
-	Vector v2(0, 1, 0, 2);
+	Vector v0(0, 0, 0);
+	Vector v1(1, 0, 0);
+	Vector v2(0, 1, 0);
 
 	Face face(v0, v1, v2);
 
@@ -27,10 +27,10 @@ void testTriangleFace() {
 }
 
 void testQuadFace() {
-	Vector v0(0, 0, 0, 10);
-	Vector v1(2, 0, 0, 11);
-	Vector v2(2, 2, 0, 12);
-	Vector v3(0, 2, 0, 13);
+	Vector v0(0, 0, 1);
+	Vector v1(2, 0, 1);
+	Vector v2(2, 2, 1);
+	Vector v3(0, 2, 1);
 
 	Face face(v0, v1, v2, v3);
 
@@ -41,6 +41,7 @@ void testQuadFace() {
 	assertEquals(1.0, face.normal.z);
 	assertEquals(1.0, face.center.x);
 	assertEquals(1.0, face.center.y);
+	assertEquals(1.0, face.center.z);
 }
 
 void testFaceEqualityAndHash() {
@@ -75,7 +76,7 @@ void testFaceSetters() {
 	assert(face.cellR == 200);
 }
 
-void testDegenerateFace() {
+void testFaceDegeneracy() {
 	Vector v0(0, 0, 0);
 	Vector v1(0, 0, 0);
 	Vector v2(0, 0, 0);
@@ -83,4 +84,30 @@ void testDegenerateFace() {
 
 	assertEquals(0.0, face.area);
 	assertEquals(0.0, face.areaInv);
+}
+
+void testFaceNormals() {
+	Vector v0(0, 0, 0);
+	Vector v1(2, 0, 0);
+	Vector v2(2, 2, 0);
+	Vector v3(0, 2, 0);
+	Vector v4(0, 0, 2);
+	Vector v5(2, 0, 2);
+	Vector v6(2, 2, 2);
+	Vector v7(0, 2, 2);
+
+	Face faceX({v0, v3, v7, v4});
+	assertEquals(faceX.normal.x, 1.0);
+	assertEquals(faceX.normal.y, 0.0);
+	assertEquals(faceX.normal.z, 0.0);
+
+	Face faceY({v0, v4, v5, v1});
+	assertEquals(faceY.normal.x, 0.0);
+	assertEquals(faceY.normal.y, 1.0);
+	assertEquals(faceY.normal.z, 0.0);
+
+	Face faceZ({v0, v1, v2, v3});
+	assertEquals(faceZ.normal.x, 0.0);
+	assertEquals(faceZ.normal.y, 0.0);
+	assertEquals(faceZ.normal.z, 1.0);
 }

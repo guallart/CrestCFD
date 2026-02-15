@@ -1,3 +1,5 @@
+MODE ?= debug
+
 ifeq ($(OS),Windows_NT)
     MKDIR := if not exist bin mkdir bin
     RM    := if exist bin rmdir /s /q bin
@@ -13,8 +15,14 @@ else
 endif
 
 CXX      := g++
-CXXFLAGS := -std=c++20 -Wall -Wextra -march=native -pedantic # -O3 -ffast-math
+CXXFLAGS := -std=c++20 -Wall -Wextra -march=native -pedantic
 CPPFLAGS := -Iinclude -Isource
+
+ifeq ($(MODE), release)
+    CXXFLAGS += -O3 -ffast-math -DNDEBUG
+else
+    CXXFLAGS += -g -O0
+endif
 
 SRC      := source/main.cpp
 BIN      := bin/ClimateFlowSolver$(EXE)

@@ -48,7 +48,6 @@ class Cell {
 	size_t id;
 	std::vector<size_t> facesIdx;
 	std::vector<size_t> verticesIdx;
-	std::vector<size_t> neighboursIdx;
 	double volume;
 	double volumeInv;
 	double groundHeight;
@@ -74,7 +73,10 @@ class Cell {
 			const Face &f = faces[fIdx];
 			Vector r = f.center - center;
 			double direction = (f.cellL == id) ? 1.0 : -1.0;
-			volume += (r.dot(f.normal) * direction * f.area);
+
+			double prod = r.dot(f.normal);
+
+			volume += r.dot(f.normal) * direction * f.area;
 		}
 
 		volume /= 3.0;
@@ -137,15 +139,11 @@ class Cell {
 	}
 
 	void setOutletBC(const Cell &inner) {
-		Vector vInner = Vector(inner.U.ru, inner.U.rv, inner.U.rw) / inner.U.rho;
+		U.setToAdiabaticEq(center.z);
 
-		U.rho = Conserved::EqRho(center.z);
-		U.ru = U.rho * vInner.x;
-		U.rv = U.rho * vInner.y;
-		U.rw = U.rho * vInner.z;
-
-		double pGhost = Conserved::EqPressure(center.z);
-		U.E = U.getEnergy(pGhost);
+		U.ru = U.rho * inner.U.ru / inner.U.rho;
+		U.rv = U.rho * inner.U.ru / inner.U.rho;
+		U.rw = U.rho * inner.U.ru / inner.U.rho;
 	}
 
 	void setSkyBC() {

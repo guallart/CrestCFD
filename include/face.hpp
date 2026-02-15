@@ -45,7 +45,7 @@ class Face {
 		Vector crossProd = diag1.cross(diag2);
 
 		area = 0.5 * crossProd.norm();
-		areaInv = (area > EPSILON) ? 1.0 / area : 0.0;
+		areaInv = 1.0 / area;
 		normal = crossProd;
 		normal.normalize();
 		center = (v0 + v1 + v2 + v3) * 0.25;
