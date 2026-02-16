@@ -73,7 +73,7 @@ class Cell {
 			const Face &f = faces[fIdx];
 			Vector r = f.center - center;
 			double direction = (f.cellL == id) ? 1.0 : -1.0;
-			volume += r.dot(f.normal) * direction * f.area;
+			volume += r.dot(f.normal * direction * f.area);
 		}
 
 		volume /= 3.0;
