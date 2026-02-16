@@ -25,6 +25,7 @@ else
 endif
 
 SRC      := source/main.cpp
+HEADERS  := $(wildcard include/*.hpp source/*.hpp)
 BIN      := bin/ClimateFlowSolver$(EXE)
 
 TEST_SRC := tests/tests.cpp
@@ -52,7 +53,7 @@ static_flow: $(STATIC_FLOW_SRC)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(STATIC_FLOW_SRC) -o $(STATIC_FLOW_BIN)
 	.$(SEP)$(STATIC_FLOW_BIN)
 
-$(BIN): $(SRC)
+$(BIN): $(SRC) $(HEADERS)
 	@$(MKDIR)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< -o $@
 
