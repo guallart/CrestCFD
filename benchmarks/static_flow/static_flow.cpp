@@ -35,9 +35,8 @@ int main() {
             maxVcells = std::max(maxVcells, c.getVelocityMag());
         }
 
-		std::cout << std::format("{:>4}   t={:.5f}   dt={:.3e}   maxU={:.5f}   maxUg={:.5f}\n", count, solver.time, dt, maxVcells, maxVghost);
 		auto fileName = std::format("./benchmarks/static_flow/outputs/static_{:03}.vtk", count++);
-		// saveToVtk(mesh, fileName);
+		saveToVtk(mesh, fileName);
 	}
 
 	return 0;

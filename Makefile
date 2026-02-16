@@ -41,7 +41,7 @@ all: $(BIN)
 run: $(BIN)
 	.$(SEP)$(BIN)
 
-test: $(TEST_BIN)
+test: $(TEST_BIN) $(HEADERS)
 	.$(SEP)$(TEST_BIN)
 
 clean:

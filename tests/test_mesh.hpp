@@ -52,6 +52,14 @@ void testMeshConnectivity() {
 			double dist = (face.center - cell.center).norm();
 			// assuming regular mesh with unit spacing
 			assertEquals(0.5, dist, EPSILON, "The distance between face and cell center should be 0.5");
+			assertEquals(1.0, face.area, EPSILON, "Each face should have an area of 1.0 in a regular mesh");
+			assertEquals(1.0, face.areaInv, EPSILON, "Each face should have an inverse of the area of 1.0 in a regular mesh");
+		}
+
+		for (size_t vIdx : cell.verticesIdx) {
+			const Vector &vertex = mesh.vertices[vIdx];
+			double dist = (vertex - cell.center).norm();
+			assertEquals(std::sqrt(3.0) / 2.0, dist, EPSILON, "The distance between vertex and cell center should be sqrt(3)/2");
 		}
 	}
 

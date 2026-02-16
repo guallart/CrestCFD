@@ -171,18 +171,18 @@ class MeshBuilder {
 
 					size_t idx_west = offset_x + i + j * xFaceStrideJ + k * xFaceStrideK;
 					size_t idx_east = offset_x + (i + 1) + j * xFaceStrideJ + k * xFaceStrideK;
-					size_t idx_back = offset_y + i + j * yFaceStrideJ + k * yFaceStrideK;
-					size_t idx_front = offset_y + i + (j + 1) * yFaceStrideJ + k * yFaceStrideK;
+					size_t idx_south = offset_y + i + j * yFaceStrideJ + k * yFaceStrideK;
+					size_t idx_north = offset_y + i + (j + 1) * yFaceStrideJ + k * yFaceStrideK;
 					size_t idx_bottom = offset_z + i + j * zFaceStrideJ + k * zFaceStrideK;
 					size_t idx_top = offset_z + i + j * zFaceStrideJ + (k + 1) * zFaceStrideK;
-					cell.facesIdx = {idx_west, idx_east, idx_top, idx_bottom, idx_front, idx_back};
+					cell.facesIdx = {idx_west, idx_east, idx_south, idx_north, idx_bottom, idx_top};
 
 					mesh.cells.push_back(cell);
 
 					mesh.faces[idx_west].cellR = cell.id;
 					mesh.faces[idx_east].cellL = cell.id;
-					mesh.faces[idx_back].cellR = cell.id;
-					mesh.faces[idx_front].cellL = cell.id;
+					mesh.faces[idx_south].cellR = cell.id;
+					mesh.faces[idx_north].cellL = cell.id;
 					mesh.faces[idx_bottom].cellR = cell.id;
 					mesh.faces[idx_top].cellL = cell.id;
 				}

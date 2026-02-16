@@ -41,23 +41,6 @@ class Solver {
 		return std::min(dt, MAX_DT);
 	}
 
-	// --- Venkatakrishnan Helper ---
-	// delta_lim: The max allowed difference (U_max - U_c) or (U_min - U_c)
-	// delta_proj: The projected difference (grad * r)
-	// epsilon_sq: Threshold parameter to prevent limiting small oscillations
-	double venkatakrishnan(double delta_lim, double delta_proj, double epsilon_sq) {
-		// If the projected change is tiny, don't limit (avoid div by zero)
-		if (std::abs(delta_proj) < 1e-12)
-			return 1.0;
-
-		// Standard Venkatakrishnan formula
-		double num = (delta_lim * delta_lim + epsilon_sq) * delta_proj + 2.0 * (delta_proj * delta_proj) * delta_lim;
-		double den = (delta_lim * delta_lim + 2.0 * (delta_proj * delta_proj) + delta_lim * delta_proj + epsilon_sq) *
-					 delta_proj;
-
-		return num / den;
-	}
-
 	void computeSlopeLimiters() {
 		constexpr double K = 5.0;
 
@@ -207,19 +190,17 @@ class Solver {
 		for (Cell &ghost : mesh.getGhostCells()) {
 			const Face &f = mesh.faces[ghost.facesIdx[0]];
 
+			const Cell &inner = mesh.cells[ghost.innerCellIdx];
+			ghost.setOutletBC(inner);
+			continue;
+
 			if (f.type == FaceType::Inlet) {
-				// setInletBC(ghost.center, ghost.U);
-				const Cell &inner = mesh.cells[ghost.innerCellIdx];
-				ghost.setSlipWallBC(inner, f.normal);
+				setInletBC(ghost.center, ghost.U);
 			} else if (f.type == FaceType::Outlet) {
-				// const Cell &inner = mesh.cells[ghost.innerCellIdx];
-				// ghost.setOutletBC(inner);
 				const Cell &inner = mesh.cells[ghost.innerCellIdx];
-				ghost.setSlipWallBC(inner, f.normal);
+				ghost.setOutletBC(inner);
 			} else if (f.type == FaceType::Sky) {
-				// ghost.setSkyBC();
-				const Cell &inner = mesh.cells[ghost.innerCellIdx];
-				ghost.setSlipWallBC(inner, f.normal);
+				ghost.setSkyBC();
 			} else { // f.type == FaceType::Terrain
 				const Cell &inner = mesh.cells[ghost.innerCellIdx];
 				ghost.setSlipWallBC(inner, f.normal);
