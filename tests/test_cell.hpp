@@ -5,6 +5,8 @@
 #include "face.hpp"
 #include "helpers.hpp"
 #include "vector.hpp"
+#include "mesh.hpp"
+#include "mesh_builder.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -129,6 +131,21 @@ void testCellGhostGeneration() {
 	assert(boundaryFace.cellR == ghostId);
 	assert(ghost.facesIdx.size() == 1);
 	assert(ghost.facesIdx[0] == boundaryFace.id);
+}
+
+void testCellVolumeComputation() {
+    size_t Nx = 1, Ny = 1;
+    double Lx = 1.0, Ly = 1.0;
+    std::vector<double> heights = {1.0, 0.0};
+
+    Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
+
+    if (mesh.cellCount != 1) {
+        throw std::runtime_error("Expected exactly one interior cell for 1x1x1 mesh");
+    }
+
+    const Cell &c = mesh.getCells()[0];
+    assertEquals(1.0, c.volume, EPSILON, "Single cell volume should be 1.0");
 }
 
 void testCellTerrainBC() {

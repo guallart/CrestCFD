@@ -35,6 +35,7 @@ int main() {
 
 	runSuite("Cell Properties", testCellProperties);
 	runSuite("Cell Ghost", testCellGhostGeneration);
+	runSuite("Cell Volume", testCellVolumeComputation);
 	runSuite("Cell Terrain BC", testCellTerrainBC);
 	runSuite("Cell Inlet BC", testCellInletBC);
 	runSuite("Cell Outlet BC", testCellOutletBC);
