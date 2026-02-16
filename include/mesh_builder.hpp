@@ -4,8 +4,8 @@
 #include "mesh.hpp"
 #include "vector.hpp"
 
-#include <limits>
 #include <cassert>
+#include <limits>
 
 /*
 		 z
@@ -189,10 +189,6 @@ class MeshBuilder {
 			}
 		}
 
-		for (Cell &cell : mesh.cells) {
-			cell.build(mesh.vertices, mesh.faces);
-		}
-
 		// create ghost cells
 		for (size_t fIdx = 0; fIdx < mesh.faces.size(); ++fIdx) {
 			Face &f = mesh.faces[fIdx];
@@ -205,6 +201,16 @@ class MeshBuilder {
 
 			Cell ghost = Cell::Ghost(mesh.cells.size(), inner, f);
 			mesh.cells.push_back(ghost);
+
+			if (f.cellL == ID_NONE) {
+				f.cellL = ghost.id;
+			} else {
+				f.cellR = ghost.id;
+			}
+		}
+
+		for (Cell &cell : mesh.cells) {
+			cell.build(mesh.vertices, mesh.faces);
 		}
 
 		mesh.vertices.shrink_to_fit();
