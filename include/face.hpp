@@ -37,6 +37,9 @@ class Face {
 		area = 0.5 * normal.norm();
 		areaInv = (area > EPSILON) ? 1.0 / area : 0.0;
 		normal.normalize();
+
+		cellL = Vector::ID_NONE;
+		cellR = Vector::ID_NONE;
 	}
 
 	Face(const Vector &v0, const Vector &v1, const Vector &v2, const Vector &v3) : cellL(-1), cellR(-1) {
@@ -50,6 +53,9 @@ class Face {
 		normal.normalize();
 		center = (v0 + v1 + v2 + v3) * 0.25;
 		vertexIdx = {v0.id, v1.id, v2.id, v3.id};
+
+		cellL = Vector::ID_NONE;
+		cellR = Vector::ID_NONE;
 	}
 
 	void setId(size_t newId) const {
@@ -91,4 +97,4 @@ template <> struct hash<Face> {
 		return seed;
 	}
 };
-}
+} // namespace std
