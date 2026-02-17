@@ -114,10 +114,7 @@ class Vector {
 	}
 
 	friend std::ostream &operator<<(std::ostream &os, const Vector &v) {
-		if (v.id == ID_NONE)
-			os << "(" << v.x << ", " << v.y << ", " << v.z << ")";
-		else
-			os << "ID[" << v.id << "]:(" << v.x << ", " << v.y << ", " << v.z << ")";
+		os << "(" << v.x << ", " << v.y << ", " << v.z << ")";
 		return os;
 	}
 
