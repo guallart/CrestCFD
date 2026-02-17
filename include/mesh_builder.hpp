@@ -190,13 +190,14 @@ class MeshBuilder {
 			if (f.cellL != ID_NONE && f.cellR != ID_NONE)
 				continue;
 
-			size_t innerIdx = (f.cellL == ID_NONE) ? f.cellR : f.cellL;
+			bool isLeftMissing = (f.cellL == ID_NONE);
+			size_t innerIdx = isLeftMissing ? f.cellR : f.cellL;
 			const Cell &inner = mesh.cells[innerIdx];
 
 			Cell ghost = Cell::Ghost(mesh.cells.size(), inner, f);
 			mesh.cells.push_back(ghost);
 
-			if (f.cellL == ID_NONE) {
+			if (isLeftMissing) {
 				f.cellL = ghost.id;
 			} else {
 				f.cellR = ghost.id;
