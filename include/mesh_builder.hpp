@@ -204,7 +204,7 @@ class MeshBuilder {
 			}
 		}
 
-		for (Cell &cell : mesh.cells) {
+		for (Cell &cell : mesh.getCells()) {
 			cell.build(mesh.vertices, mesh.faces);
 		}
 
