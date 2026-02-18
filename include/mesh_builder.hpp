@@ -182,6 +182,10 @@ class MeshBuilder {
 				}
 			}
 		}
+		
+		for (Cell &cell : mesh.getCells()) {
+			cell.build(mesh.vertices, mesh.faces);
+		}
 
 		// create ghost cells
 		for (size_t fIdx = 0; fIdx < mesh.faces.size(); ++fIdx) {
@@ -202,10 +206,6 @@ class MeshBuilder {
 			} else {
 				f.cellR = ghost.id;
 			}
-		}
-
-		for (Cell &cell : mesh.getCells()) {
-			cell.build(mesh.vertices, mesh.faces);
 		}
 
 		mesh.vertices.shrink_to_fit();
