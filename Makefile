@@ -15,7 +15,7 @@ else
 endif
 
 CXX      := g++
-CXXFLAGS := -std=c++20 -Wall -Wextra -march=native -pedantic
+CXXFLAGS := -std=c++20 -Wall -Wextra -march=native -Wpedantic
 CPPFLAGS := -Iinclude -Isource
 
 ifeq ($(MODE), release)
@@ -26,7 +26,7 @@ endif
 
 SRC      := source/main.cpp
 HEADERS  := $(wildcard include/*.hpp source/*.hpp)
-BIN      := bin/ClimateFlowSolver$(EXE)
+BIN      := bin/climate_flow_solver$(EXE)
 
 TEST_SRC := tests/tests.cpp
 TEST_BIN := bin/tests$(EXE)
