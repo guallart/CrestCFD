@@ -8,6 +8,7 @@
 #include "vector.hpp"
 
 #include <functional>
+#include <cstdlib>
 
 class Solver {
   public:
@@ -27,6 +28,12 @@ class Solver {
 
 	void init() {
 		mesh.initAtmosphericEquilibrium();
+
+		for (Cell &c : mesh.getCells()) {
+			c.U.ru = 1e-5 * (((double)std::rand() / RAND_MAX) * 2.0 - 1.0);
+			c.U.rv = 1e-5 * (((double)std::rand() / RAND_MAX) * 2.0 - 1.0);
+			c.U.rw = 1e-5 * (((double)std::rand() / RAND_MAX) * 2.0 - 1.0);
+		}
 	}
 
 	double computeTimeStep() {
