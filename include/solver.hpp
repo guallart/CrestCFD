@@ -7,8 +7,8 @@
 #include "profiles.hpp"
 #include "vector.hpp"
 
-#include <functional>
 #include <cstdlib>
+#include <functional>
 
 class Solver {
   public:
@@ -63,18 +63,17 @@ class Solver {
 			double rhoL = mesh.cells[f.cellL].U.rho;
 			double rhoR = mesh.cells[f.cellR].U.rho;
 
-			rhoMin[f.cellL] = std::min(rhoMin[f.cellL], rhoL);
-			rhoMin[f.cellR] = std::min(rhoMin[f.cellR], rhoR);
-			rhoMax[f.cellL] = std::max(rhoMax[f.cellL], rhoL);
-			rhoMax[f.cellR] = std::max(rhoMax[f.cellR], rhoR);
+			rhoMin[f.cellL] = std::min(rhoMin[f.cellL], rhoR);
+			rhoMin[f.cellR] = std::min(rhoMin[f.cellR], rhoL);
+			rhoMax[f.cellL] = std::max(rhoMax[f.cellL], rhoR);
+			rhoMax[f.cellR] = std::max(rhoMax[f.cellR], rhoL);
 		}
 
 		for (size_t i = 0; i < mesh.cells.size(); ++i) {
 			Cell &c = mesh.cells[i];
 
 			double phi_c = 1.0;
-			double dx_sq = c.volume;
-			double dx = std::sqrt(dx_sq);
+			double dx = std::cbrt(c.volume);
 			double epsilon_sq = std::pow(K * dx, 3);
 
 			for (size_t fIdx : c.facesIdx) {
@@ -131,8 +130,8 @@ class Solver {
 			Cell &cL = mesh.cells[face.cellL];
 			Cell &cR = mesh.cells[face.cellR];
 
-			double distL = (cL.center - face.center).normSq();
-			double distR = (cR.center - face.center).normSq();
+			double distL = (cL.center - face.center).norm();
+			double distR = (cR.center - face.center).norm();
 			double w = distR / (distL + distR);
 
 			double avgRho = w * cL.U.rho + (1 - w) * cR.U.rho;
@@ -196,10 +195,6 @@ class Solver {
 	void setBoundaryConditions() {
 		for (Cell &ghost : mesh.getGhostCells()) {
 			const Face &f = mesh.faces[ghost.facesIdx[0]];
-
-			const Cell &inner = mesh.cells[ghost.innerCellIdx];
-			ghost.setOutletBC(inner);
-			continue;
 
 			if (f.type == FaceType::Inlet) {
 				setInletBC(ghost.center, ghost.U);
