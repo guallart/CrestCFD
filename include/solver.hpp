@@ -7,7 +7,6 @@
 #include "profiles.hpp"
 #include "vector.hpp"
 
-#include <cstdlib>
 #include <functional>
 
 class Solver {
@@ -30,9 +29,9 @@ class Solver {
 		mesh.initAtmosphericEquilibrium();
 
 		for (Cell &c : mesh.getCells()) {
-			c.U.ru = 1e-5 * (((double)std::rand() / RAND_MAX) * 2.0 - 1.0);
-			c.U.rv = 1e-5 * (((double)std::rand() / RAND_MAX) * 2.0 - 1.0);
-			c.U.rw = 1e-5 * (((double)std::rand() / RAND_MAX) * 2.0 - 1.0);
+			c.U.ru = drand(1e-5);
+			c.U.rv = drand(1e-5);
+			c.U.rw = drand(1e-5);
 		}
 	}
 

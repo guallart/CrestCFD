@@ -2,6 +2,7 @@
 
 #include "config.hpp"
 
+#include <cstdlib>
 #include <iostream>
 #include <vector>
 
@@ -64,4 +65,8 @@ double venkatakrishnan(double delta_lim, double delta_proj, double epsilon_sq) {
 		(delta_lim * delta_lim + 2.0 * (delta_proj * delta_proj) + delta_lim * delta_proj + epsilon_sq) * delta_proj;
 
 	return num / den;
+}
+
+double drand(double amplitude = 1.0) {
+	return static_cast<double>(rand()) / static_cast<double>(RAND_MAX) * amplitude;
 }
