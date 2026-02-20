@@ -101,8 +101,10 @@ class Solver {
 			Cell &cL = mesh.cells[f.cellL];
 			Cell &cR = mesh.cells[f.cellR];
 
-			double phiL = cellLimiters[f.cellL];
-			double phiR = cellLimiters[f.cellR];
+			// double phiL = cellLimiters[f.cellL];
+			// double phiR = cellLimiters[f.cellR];
+			double phiL = 0.0;
+			double phiR = 0.0;
 
 			Vector r_L = f.center - cL.center;
 			f.UL.rho = cL.U.rho + phiL * cL.grads.rho.dot(r_L);
@@ -212,7 +214,7 @@ class Solver {
 	void computeResiduals() {
 		setBoundaryConditions();
 		computeGradients();
-		computeSlopeLimiters();
+		// computeSlopeLimiters();
 		reconstructAtFaces();
 		computeFluxesRusanov();
 	}
