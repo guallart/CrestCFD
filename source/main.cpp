@@ -30,15 +30,31 @@ int main() {
 	std::vector<double> heights = linspace(minHeight, maxHeight, Nz + 1);
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
 	Solver solver(mesh);
+	solver.setInletBC = [](const Vector &pos, Conserved &U) {
+		U.setToAdiabaticEq(pos.z);
+		U.setVelocity(10.0, 0.0, 0.0);
+	};
 	solver.init();
 
 	size_t count = 0;
 	while (!mesh.checkNans()) {
-		std::cout << std::format("Time: {:.4f} s\n", solver.time);
-		solver.updateStep();
+		double dt = solver.updateStep();
+
+		double maxVcells = 0.0;
+		double maxVghost = 0.0;
+		for (const Cell &g : mesh.getGhostCells()) {
+			maxVghost = std::max(maxVghost, g.getVelocityMag());
+		}
+		for (const Cell &c : mesh.getCells()) {
+			maxVcells = std::max(maxVcells, c.getVelocityMag());
+		}
+
+		std::cout << std::format("{}  Time: {:8.4f} dt: {:8.4e}  maxU: {:8.4e} maxU ghost: {:8.4e}\n", count++,
+								 solver.time, dt, maxVcells, maxVghost);
+
 		auto fileName = std::format("./outputs/mesh_output_{:03}.vtk", count++);
 		saveToVtk(mesh, fileName);
 	}
-	
+
 	return 0;
 }

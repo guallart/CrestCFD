@@ -80,6 +80,14 @@ struct Conserved {
 		E = p0 * std::pow(base, GAMMA / (GAMMA - 1.0)) / (GAMMA - 1.0);
 	}
 
+	void setVelocity(double u, double v, double w) {
+		double oldKineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
+		ru = rho * u;
+		rv = rho * v;
+		rw = rho * w;
+		E += 0.5 * rho * (u * u + v * v + w * w) - oldKineticEnergy;
+	}
+
 	Conserved &mult(const Conserved &other) {
 		rho *= other.rho;
 		ru *= other.ru;
