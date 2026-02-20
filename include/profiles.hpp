@@ -20,3 +20,16 @@ inline void xVelocityInlet(const Vector &position, Conserved &U) {
 inline void staticInlet(const Vector &position, Conserved &U) {
 	U.setToAdiabaticEq(position.z);
 }
+
+inline void xVelocityWithPhiSource(const Vector &position, Conserved &U) {
+	U.setToAdiabaticEq(position.z);
+	U.setVelocity(10.0, 0.0, 0.0);
+
+	double x = position.x;
+	double y = position.y;
+	double z = position.z;
+
+	if (x < 0 && std::abs(y - 0.5) < 0.25 && std::abs(z - 0.5) < 0.25) {
+		U.rphi = 100.0;
+	}
+}

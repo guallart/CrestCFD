@@ -7,10 +7,10 @@
 #include <iostream>
 
 struct Conserved {
-	double rho, ru, rv, rw, E;
+	double rho, ru, rv, rw, E, rphi;
 
-	Conserved() : rho(0.0), ru(0.0), rv(0.0), rw(0.0), E(0.0) {}
-	Conserved(double rho, double ru, double rv, double rw, double E) : rho(rho), ru(ru), rv(rv), rw(rw), E(E) {}
+	Conserved() : rho(0.0), ru(0.0), rv(0.0), rw(0.0), E(0.0), rphi(0.0) {}
+	Conserved(double rho, double ru, double rv, double rw, double E, double rphi) : rho(rho), ru(ru), rv(rv), rw(rw), E(E), rphi(rphi) {}
 
 	inline double getPressure() const {
 		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
@@ -78,6 +78,7 @@ struct Conserved {
 		rv = 0.0;
 		rw = 0.0;
 		E = p0 * std::pow(base, GAMMA / (GAMMA - 1.0)) / (GAMMA - 1.0);
+		rphi = 0.0;
 	}
 
 	void setVelocity(double u, double v, double w) {
@@ -86,15 +87,6 @@ struct Conserved {
 		rv = rho * v;
 		rw = rho * w;
 		E += 0.5 * rho * (u * u + v * v + w * w) - oldKineticEnergy;
-	}
-
-	Conserved &mult(const Conserved &other) {
-		rho *= other.rho;
-		ru *= other.ru;
-		rv *= other.rv;
-		rw *= other.rw;
-		E *= other.E;
-		return (*this);
 	}
 
 	friend Conserved operator+(Conserved lhs, const Conserved &rhs) {
@@ -130,6 +122,7 @@ struct Conserved {
 		rv += v.rv;
 		rw += v.rw;
 		E += v.E;
+		rphi += v.rphi;
 		return *this;
 	}
 
@@ -139,6 +132,7 @@ struct Conserved {
 		rv -= v.rv;
 		rw -= v.rw;
 		E -= v.E;
+		rphi -= v.rphi;
 		return *this;
 	}
 
@@ -148,6 +142,7 @@ struct Conserved {
 		rv *= s;
 		rw *= s;
 		E *= s;
+		rphi *= s;
 		return *this;
 	}
 
@@ -158,15 +153,16 @@ struct Conserved {
 		rv *= invS;
 		rw *= invS;
 		E *= invS;
+		rphi *= invS;
 		return *this;
 	}
 
 	bool operator==(const Conserved &other) const {
-		return rho == other.rho && ru == other.ru && rv == other.rv && rw == other.rw && E == other.E;
+		return rho == other.rho && ru == other.ru && rv == other.rv && rw == other.rw && E == other.E && rphi == other.rphi;
 	}
 
 	friend std::ostream &operator<<(std::ostream &os, const Conserved &v) {
-		os << "[" << v.rho << ", " << v.ru << ", " << v.rv << ", " << v.rw << ", " << v.E << "]";
+		os << "[" << v.rho << ", " << v.ru << ", " << v.rv << ", " << v.rw << ", " << v.E << ", " << v.rphi << "]";
 		return os;
 	}
 };

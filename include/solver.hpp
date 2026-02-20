@@ -112,6 +112,7 @@ class Solver {
 			f.UL.rv = cL.U.rv + phiL * cL.grads.rv.dot(r_L);
 			f.UL.rw = cL.U.rw + phiL * cL.grads.rw.dot(r_L);
 			f.UL.E = cL.U.E + phiL * cL.grads.E.dot(r_L);
+			f.UL.rphi = cL.U.rphi + phiL * cL.grads.rphi.dot(r_L);
 
 			Vector r_R = f.center - cR.center;
 			f.UR.rho = cR.U.rho + phiR * cR.grads.rho.dot(r_R);
@@ -119,6 +120,7 @@ class Solver {
 			f.UR.rv = cR.U.rv + phiR * cR.grads.rv.dot(r_R);
 			f.UR.rw = cR.U.rw + phiR * cR.grads.rw.dot(r_R);
 			f.UR.E = cR.U.E + phiR * cR.grads.E.dot(r_R);
+			f.UR.rphi = cR.U.rphi + phiR * cR.grads.rphi.dot(r_R);
 		}
 	}
 
@@ -140,6 +142,7 @@ class Solver {
 			double avgRv = w * cL.U.rv + (1 - w) * cR.U.rv;
 			double avgRw = w * cL.U.rw + (1 - w) * cR.U.rw;
 			double avgE = w * cL.U.E + (1 - w) * cR.U.E;
+			double avgRphi = w * cL.U.rphi + (1 - w) * cR.U.rphi;
 
 			Vector geometricFlux = face.normal * face.area;
 
@@ -148,12 +151,14 @@ class Solver {
 			cL.grads.rv += geometricFlux * avgRv;
 			cL.grads.rw += geometricFlux * avgRw;
 			cL.grads.E += geometricFlux * avgE;
+			cL.grads.rphi += geometricFlux * avgRphi;
 
 			cR.grads.rho -= geometricFlux * avgRho;
 			cR.grads.ru -= geometricFlux * avgRu;
 			cR.grads.rv -= geometricFlux * avgRv;
 			cR.grads.rw -= geometricFlux * avgRw;
 			cR.grads.E -= geometricFlux * avgE;
+			cR.grads.rphi -= geometricFlux * avgRphi;
 		}
 
 		for (Cell &c : mesh.getCells()) {
@@ -162,6 +167,7 @@ class Solver {
 			c.grads.rv *= c.volumeInv;
 			c.grads.rw *= c.volumeInv;
 			c.grads.E *= c.volumeInv;
+			c.grads.rphi *= c.volumeInv;
 		}
 
 		for (Cell &g : mesh.getGhostCells()) {
@@ -183,11 +189,11 @@ class Solver {
 
 			Conserved FL = Conserved(f.UL.rho * vnL, f.UL.ru * vnL + pressureL * f.normal.x,
 									 f.UL.rv * vnL + pressureL * f.normal.y, f.UL.rw * vnL + pressureL * f.normal.z,
-									 (f.UL.E + pressureL) * vnL);
+									 (f.UL.E + pressureL) * vnL, f.UL.rphi * vnL);
 
 			Conserved FR = Conserved(f.UR.rho * vnR, f.UR.ru * vnR + pressureR * f.normal.x,
 									 f.UR.rv * vnR + pressureR * f.normal.y, f.UR.rw * vnR + pressureR * f.normal.z,
-									 (f.UR.E + pressureR) * vnR);
+									 (f.UR.E + pressureR) * vnR, f.UR.rphi * vnR);
 
 			f.flux = 0.5 * (FL + FR) - 0.5 * Smax * (f.UR - f.UL);
 		}

@@ -17,23 +17,21 @@ int main() {
 	// double maxHeight = maxZ + heightAmp * 0.5;
 	// double minHeight = minZ - heightAmp * 0.1;
 
-	size_t Nx = 30;
-	size_t Ny = 30;
-	size_t Nz = 30;
+	size_t Nx = 51;
+	size_t Ny = 51;
+	size_t Nz = 151;
 
-	double Lx = 30.0;
-	double Ly = 30.0;
+	double Lx = 3.0;
+	double Ly = 1.0;
 
-	double minHeight = 0.0;
-	double maxHeight = 30.0;
+	double minHeight = 1.0;
+	double maxHeight = 2.0;
 
 	std::vector<double> heights = linspace(minHeight, maxHeight, Nz + 1);
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
+
 	Solver solver(mesh);
-	solver.setInletBC = [](const Vector &pos, Conserved &U) {
-		U.setToAdiabaticEq(pos.z);
-		U.setVelocity(10.0, 0.0, 0.0);
-	};
+	solver.setInletBC = xVelocityWithPhiSource;
 	solver.init();
 
 	size_t count = 0;

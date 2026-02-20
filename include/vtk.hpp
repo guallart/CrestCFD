@@ -98,5 +98,11 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 		file << cell.U.getPressure() << "\n";
 	}
 
+	file << "SCALARS Phi double 1\n";
+	file << "LOOKUP_TABLE default\n";
+	for (const auto &cell : mesh.getCells()) {
+		file << cell.U.rphi << "\n";
+	}
+
 	file.close();
 }
