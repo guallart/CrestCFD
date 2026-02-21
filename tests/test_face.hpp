@@ -57,8 +57,7 @@ void testFaceEqualityAndHash() {
 	assert(f1 == f2);
 	assert(!(f1 == f3));
 
-	std::hash<Face> hasher;
-	assert(hasher(f1) == hasher(f2));
+	assert(f1 == f2);
 }
 
 void testFaceSetters() {

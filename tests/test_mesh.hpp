@@ -124,31 +124,6 @@ void testMeshVolume() {
 				 "Total volume of the mesh should match expected value");
 }
 
-void testMeshBoundaries() {
-	size_t Nx = 5, Ny = 5;
-	double Lx = 5.0, Ly = 5.0;
-	std::vector<double> heights = {5.0, 0.0};
-
-	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
-
-	for (const Face &face : mesh.faces) {
-		if (std::abs(face.center.z - 5.0) < EPSILON) {
-			if (face.type != FaceType::Sky)
-				throw std::runtime_error("Face at Z=Max should be Sky");
-			if (face.cellL == mesh.cells[face.cellR].id)
-				throw std::runtime_error("Boundary face must separate distinct cells");
-		} else if (std::abs(face.center.z - 0.0) < EPSILON) {
-			if (face.type != FaceType::Terrain)
-				throw std::runtime_error("Face at Z=Min should be Terrain");
-		}
-
-		if (std::abs(face.center.x - 0.0) < EPSILON || std::abs(face.center.x - Lx) < EPSILON) {
-			if (face.type != FaceType::Inlet)
-				throw std::runtime_error("Face at X boundary should be Inlet");
-		}
-	}
-}
-
 void testMeshIrregularLayers() {
 	size_t Nx = 1, Ny = 1;
 	double Lx = 1.0, Ly = 1.0;

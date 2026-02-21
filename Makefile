@@ -1,62 +1,71 @@
-MODE ?= debug
+MODE ?= release
 
-ifeq ($(OS),Windows_NT)
-    MKDIR := if not exist bin mkdir bin
-    RM    := if exist bin rmdir /s /q bin
-    EXE   := .exe
-    SEP   := \\
-    MKDIR_STATIC := if not exist benchmarks\static_flow\bin mkdir benchmarks\static_flow\bin
-else
-    MKDIR := mkdir -p bin
-    RM    := rm -rf bin
-    EXE   :=
-    SEP   := /
-    MKDIR_STATIC := mkdir -p benchmarks/static_flow/bin
-endif
+MKDIR := mkdir -p bin
 
 CXX      := g++
 CXXFLAGS := -std=c++20 -Wall -Wextra -march=native -Wpedantic -fopenmp
 CPPFLAGS := -Iinclude -Isource
+LDFLAGS  := -fopenmp
 
 ifeq ($(MODE), release)
-    CXXFLAGS += -O3 -ffast-math -DNDEBUG
+	CXXFLAGS += -O3 -ffast-math -DNDEBUG
 else
-    CXXFLAGS += -g -O0
+	CXXFLAGS += -g -O0
 endif
 
 SRC      := source/main.cpp
 HEADERS  := $(wildcard include/*.hpp source/*.hpp)
-BIN      := bin/climate_flow_solver$(EXE)
+BIN      := bin/climate_flow_solver
 
 TEST_SRC := tests/tests.cpp
-TEST_BIN := bin/tests$(EXE)
+TEST_BIN := bin/tests
 
 STATIC_FLOW_SRC := benchmarks/static_flow/static_flow.cpp
-STATIC_FLOW_BIN := benchmarks/static_flow/bin/static_flow$(EXE)
+STATIC_FLOW_BIN := benchmarks/static_flow/bin/static_flow
 
-.PHONY: all run clean test static_flow
+COLLIDING_JETS_SRC := benchmarks/colliding_jets/colliding_jets.cpp
+COLLIDING_JETS_BIN := benchmarks/colliding_jets/bin/colliding_jets
+
+.PHONY: all run clean test static_flow colliding_jets
 
 all: $(BIN)
 
 run: $(BIN)
-	.$(SEP)$(BIN)
+	./$(BIN)
 
-test: $(TEST_BIN) $(HEADERS)
-	.$(SEP)$(TEST_BIN)
+test: $(TEST_BIN)
+	./$(TEST_BIN)
 
 clean:
-	@$(RM)
-	@$(RM) benchmarks/static_flow/bin
+	@rm -rf bin/*
+	@rm -rf outputs/*
+	@rm -rf benchmarks/static_flow/outputs/*
+	@rm -rf benchmarks/static_flow/bin/*
+	@rm -rf benchmarks/colliding_jets/bin/*
+	@rm -rf benchmarks/colliding_jets/outputs/*
 
-static_flow: $(STATIC_FLOW_SRC)
-	@$(MKDIR_STATIC)
-	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(STATIC_FLOW_SRC) -o $(STATIC_FLOW_BIN)
-	.$(SEP)$(STATIC_FLOW_BIN)
+static_flow: $(STATIC_FLOW_SRC) $(HEADERS)
+	@mkdir -p benchmarks/static_flow/bin
+	@mkdir -p benchmarks/static_flow/outputs
+	@rm -rf benchmarks/static_flow/outputs/*
+	@rm -rf benchmarks/static_flow/bin/*
+	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(STATIC_FLOW_SRC) -o $(STATIC_FLOW_BIN) $(LDFLAGS)
+	./$(STATIC_FLOW_BIN)
+
+colliding_jets: $(COLLIDING_JETS_SRC) $(HEADERS)
+	@mkdir -p benchmarks/colliding_jets/bin
+	@mkdir -p benchmarks/colliding_jets/outputs
+	@rm -rf benchmarks/colliding_jets/bin/*
+	@rm -rf benchmarks/colliding_jets/outputs/*
+	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(COLLIDING_JETS_SRC) -o $(COLLIDING_JETS_BIN) $(LDFLAGS)
+	./$(COLLIDING_JETS_BIN)
 
 $(BIN): $(SRC) $(HEADERS)
 	@$(MKDIR)
-	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< -o $@
+	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< -o $@ $(LDFLAGS)
 
-$(TEST_BIN): $(TEST_SRC)
+$(TEST_BIN): CXXFLAGS := $(filter-out -O3 -ffast-math -DNDEBUG, $(CXXFLAGS)) -g -O0
+
+$(TEST_BIN): $(TEST_SRC) $(HEADERS)
 	@$(MKDIR)
-	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $^ -o $@
+	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< -o $@ $(LDFLAGS)

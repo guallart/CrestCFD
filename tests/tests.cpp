@@ -1,5 +1,6 @@
 #include "test_cell.hpp"
 #include "test_face.hpp"
+#include "test_boundary_conditions.hpp"
 #include "test_mesh.hpp"
 #include "test_vector.hpp"
 
@@ -36,13 +37,13 @@ int main() {
 	runSuite("Cell Properties", testCellProperties);
 	runSuite("Cell Ghost", testCellGhostGeneration);
 	runSuite("Cell Volume", testCellVolumeComputation);
-	runSuite("Cell Terrain BC", testCellTerrainBC);
-	runSuite("Cell Inlet BC", testCellInletBC);
-	runSuite("Cell Outlet BC", testCellOutletBC);
-	runSuite("Cell Sky BC", testCellSkyBC);
+
+	runSuite("Boundary Condition Slip Wall", testSlipWallBC);
+	runSuite("Boundary Condition Outlet", testOutletBC);
+	runSuite("Boundary Condition Velocity Inlet", testVelocityInletBC);
+	runSuite("Boundary Condition Velocity Inlet Phi Source", testVelocityInletPhiSourceBC);
 
 	runSuite("Mesh Connectivity", testMeshConnectivity);
-	runSuite("Mesh Boundary Conditions", testMeshBoundaries);
 	runSuite("Mesh Irregular Layers", testMeshIrregularLayers);
 	runSuite("Mesh Volume", testMeshVolume);
 
