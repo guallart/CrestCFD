@@ -32,17 +32,11 @@ class Solver {
 
 	void init(const Vector &initVelocity) {
 		mesh.initAtmosphericEquilibrium();
-
-		// for (Cell &c : mesh.getCells()) {
-		// 	c.U.ru = drand(1e-5);
-		// 	c.U.rv = drand(1e-5);
-		// 	c.U.rw = drand(1e-5);
-		// }
-
+		
 		for (Cell &c : mesh.getCells()) {
-			c.U.ru = c.U.rho * initVelocity.x;
-			c.U.rv = c.U.rho * initVelocity.y;
-			c.U.rw = c.U.rho * initVelocity.z;
+			c.U.ru = c.U.rho * initVelocity.x + drand(1e-5);
+			c.U.rv = c.U.rho * initVelocity.y + drand(1e-5);
+			c.U.rw = c.U.rho * initVelocity.z + drand(1e-5);
 		}
 	}
 
