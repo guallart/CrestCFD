@@ -64,7 +64,7 @@ $(BIN): $(SRC) $(HEADERS)
 	@$(MKDIR)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< -o $@ $(LDFLAGS)
 
-$(TEST_BIN): CXXFLAGS := $(filter-out -O3 -ffast-math -DNDEBUG, $(CXXFLAGS)) -g -O0
+$(TEST_BIN): CXXFLAGS := $(filter-out -O3 -DNDEBUG, $(CXXFLAGS)) -g -O0
 
 $(TEST_BIN): $(TEST_SRC) $(HEADERS)
 	@$(MKDIR)

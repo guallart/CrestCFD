@@ -7,6 +7,7 @@
 #include "vector.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <iomanip>
 #include <iostream>
@@ -84,15 +85,28 @@ class Mesh {
 
 	bool checkNans() const {
 		for (const auto &cell : cells) {
-			if (std::isnan(cell.U.rho) || std::isnan(cell.U.ru) || std::isnan(cell.U.rv) || std::isnan(cell.U.rw) ||
-				std::isnan(cell.U.E) || std::isnan(cell.U.rphi)) {
+			if (!std::isfinite(cell.U.rho) || !std::isfinite(cell.U.ru) || !std::isfinite(cell.U.rv) ||
+				!std::isfinite(cell.U.rw) || !std::isfinite(cell.U.E) || !std::isfinite(cell.U.rphi)) {
 
-				std::cerr << "NaN detected in Cell ID: " << cell.id << "\n";
-				std::cerr << "State: " << cell.U << "\n";
-				std::cerr << "Location: " << cell.center << "\n";
+				std::cerr << "\n========================================\n";
+				std::cerr << "FATAL: Explosion (NaN or Inf) detected!\n";
+				std::cerr << "Cell ID: " << cell.id << " at " << cell.center << "\n";
+				std::cerr << "State: rho=" << cell.U.rho << ", ru=" << cell.U.ru << ", rv=" << cell.U.rv
+						  << ", rw=" << cell.U.rw << ", E=" << cell.U.E << ", rphi=" << cell.U.rphi << "\n";
+				std::cerr << "========================================\n";
+
 				return true;
 			}
 		}
+
 		return false;
+	}
+
+	double totalPhi() const {
+		double total = 0.0;
+		for (const auto &cell : getCells()) {
+			total += cell.U.rphi * cell.volume / cell.U.rho;
+		}
+		return total;
 	}
 };
