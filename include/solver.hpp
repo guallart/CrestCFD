@@ -284,6 +284,11 @@ class Solver {
 		computeResiduals();
 		applyRKStage(dt, 1.0 / 3.0, 2.0 / 3.0);
 
+		if (mesh.checkNans()) {
+			std::cerr << "NaNs detected after update step. Aborting.\n";
+			std::exit(1);
+		}
+
 		time += dt;
 		return dt;
 	}

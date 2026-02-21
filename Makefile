@@ -8,7 +8,7 @@ CPPFLAGS := -Iinclude -Isource
 LDFLAGS  := -fopenmp
 
 ifeq ($(MODE), release)
-	CXXFLAGS += -O3 -ffast-math -DNDEBUG
+	CXXFLAGS += -O3 -DNDEBUG
 else
 	CXXFLAGS += -g -O0
 endif
