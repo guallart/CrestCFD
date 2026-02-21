@@ -1,0 +1,60 @@
+#include "config.hpp"
+#include "math.hpp"
+#include "mesh.hpp"
+#include "mesh_builder.hpp"
+#include "solver.hpp"
+#include "vtk.hpp"
+
+#include <cassert>
+#include <format>
+
+int main() {
+	size_t Nx = 41;
+	size_t Ny = 41;
+	size_t Nz = 41;
+
+	double Lx = 41.0;
+	double Ly = 41.0;
+	double Lz = 41.0;
+
+	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Nz, Lx, Ly, Lz);
+
+	Vector v0(0.0, 0.0, 0.0);
+	Vector v1(10.0, 0.0, 0.0);
+	Vector v2(-10.0, 0.0, 0.0);
+
+	auto sourceConditionWest = [Ly, Lz](const Vector &pos) -> bool {
+		return pos.x <= 0.0 && std::abs(pos.y - Ly / 2.0) < 3.0 && std::abs(pos.z - Lz / 2.0) < 3.0;
+	};
+	auto sourceConditionEast = [Lx, Ly, Lz](const Vector &pos) -> bool {
+		return pos.x >= Lx - 1.0 && std::abs(pos.y - Ly / 2.0) < 3.0 && std::abs(pos.z - Lz / 2.0) < 3.0;
+	};
+
+	Solver solver(mesh);
+	solver.topBC = std::make_unique<OutletBC>();
+	solver.bottomBC = std::make_unique<OutletBC>();
+	solver.westBC = std::make_unique<VelocityInletPhiSourceBC>(v1, sourceConditionWest);
+	solver.eastBC = std::make_unique<VelocityInletPhiSourceBC>(v2, sourceConditionEast);
+	solver.northBC = std::make_unique<OutletBC>();
+	solver.southBC = std::make_unique<OutletBC>();
+	solver.init(v0);
+
+	double outputInterval = 0.1;
+	double nextOutputTime = 0.0;
+
+	size_t fileCount = 0;
+	size_t iterCount = 0;
+
+	while (!mesh.checkNans()) {
+		if (solver.time >= nextOutputTime) {
+			auto fileName = std::format("./benchmarks/colliding_jets/outputs/colliding_jets_{:03}.vtk", fileCount++);
+			saveToVtk(mesh, fileName);
+			nextOutputTime += outputInterval;
+		}
+
+		double dt = solver.updateStep();
+		std::cout << std::format("Iter: {}    Time: {:.4f}    dt: {:8.4e}\n", iterCount++, solver.time, dt);
+	}
+
+	return 0;
+}
