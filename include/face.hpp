@@ -97,4 +97,4 @@ template <> struct hash<Face> {
 		return seed;
 	}
 };
-} // namespace std
+}

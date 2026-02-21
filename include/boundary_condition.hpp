@@ -3,6 +3,8 @@
 #include "cell.hpp"
 #include "face.hpp"
 
+#include <functional>
+
 class BoundaryCondition {
   public:
 	virtual ~BoundaryCondition() = default;
@@ -52,9 +54,11 @@ class VelocityInletBC : public BoundaryCondition {
 class VelocityInletPhiSourceBC : public BoundaryCondition {
   private:
 	Vector velocityIn;
+	std::function<bool(const Vector &)> isActiveAt;
 
   public:
-	VelocityInletPhiSourceBC(const Vector &vel) : velocityIn(vel) {}
+	VelocityInletPhiSourceBC(const Vector &vel, std::function<bool(const Vector &)> conditionFn)
+		: velocityIn(vel), isActiveAt(std::move(conditionFn)) {}
 
 	void apply(Cell &ghostCell, const Cell &, const Face &) const override {
 		ghostCell.U.setToAdiabaticEq(ghostCell.center.z);
@@ -66,11 +70,7 @@ class VelocityInletPhiSourceBC : public BoundaryCondition {
 		double kineticEnergy = 0.5 * ghostCell.U.rho * velocityIn.normSq();
 		ghostCell.U.E += kineticEnergy;
 
-		double x = ghostCell.center.x;
-		double y = ghostCell.center.y;
-		double z = ghostCell.center.z;
-
-		if (x <= 0.0 && std::abs(y - 0.5) < 0.25 && std::abs(z - 1.5) < 0.25) {
+		if (isActiveAt(ghostCell.center)) {
 			ghostCell.U.rphi = 100.0;
 		} else {
 			ghostCell.U.rphi = 0.0;
