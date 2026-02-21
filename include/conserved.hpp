@@ -89,6 +89,10 @@ struct Conserved {
 		E += 0.5 * rho * (u * u + v * v + w * w) - oldKineticEnergy;
 	}
 
+	void setVelocity(const Vector &vel) {
+		setVelocity(vel.x, vel.y, vel.z);
+	}
+
 	friend Conserved operator+(Conserved lhs, const Conserved &rhs) {
 		lhs += rhs;
 		return lhs;

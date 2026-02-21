@@ -8,7 +8,6 @@
 class BoundaryCondition {
   public:
 	virtual ~BoundaryCondition() = default;
-
 	virtual void apply(Cell &ghostCell, const Cell &innerCell, const Face &boundaryFace) const = 0;
 };
 

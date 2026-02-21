@@ -19,6 +19,10 @@ int main() {
 
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Nz, Lx, Ly, Lz);
 
+	auto initializer = [](const Vector &) -> Conserved {
+		return Conserved(1.0, 0.0, 0.0, 0.0, 100000.0 / (GAMMA - 1.0), 0.0);
+	};
+
 	Vector velInit(0.0, 0.0, 0.0);
 	Vector velWest(10.0, 0.0, 0.0);
 	Vector velEast(-10.0, 0.0, 0.0);
@@ -31,14 +35,17 @@ int main() {
 	};
 
 	Solver solver(mesh);
+	solver.meshInitializer = std::make_unique<GeneralInitializer>(initializer);
+	solver.sourceTerm = std::make_unique<NoSource>();
+
 	solver.topBC = std::make_unique<OutletBC>();
 	solver.bottomBC = std::make_unique<OutletBC>();
 	solver.westBC = std::make_unique<VelocityInletPhiSourceBC>(velWest, sourceConditionWest);
 	solver.eastBC = std::make_unique<VelocityInletPhiSourceBC>(velEast, sourceConditionEast);
 	solver.northBC = std::make_unique<OutletBC>();
 	solver.southBC = std::make_unique<OutletBC>();
-	solver.sourceTerm = std::make_unique<NoSource>();
-	solver.init(velInit);
+	
+	solver.build();
 
 	double outputInterval = 0.1;
 	double nextOutputTime = 0.0;

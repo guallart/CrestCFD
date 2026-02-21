@@ -50,12 +50,6 @@ class Mesh {
 		return {cells.begin(), cells.end()};
 	}
 
-	void initAtmosphericEquilibrium() {
-		for (auto &cell : getCells()) {
-			cell.U.setToAdiabaticEq(cell.center.z);
-		}
-	}
-
 	Vector getOrAddVertex(const Vector &vec, std::unordered_set<Vector> &verticesSet) {
 		auto [v, inserted] = verticesSet.insert(vec);
 

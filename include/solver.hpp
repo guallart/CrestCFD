@@ -5,6 +5,7 @@
 #include "conserved.hpp"
 #include "face.hpp"
 #include "mesh.hpp"
+#include "mesh_initializer.hpp"
 #include "profiles.hpp"
 #include "source_term.hpp"
 #include "vector.hpp"
@@ -13,6 +14,7 @@
 
 class Solver {
   public:
+	bool isBuilt = false;
 	Mesh &mesh;
 	double time = 0.0;
 	double dt;
@@ -26,6 +28,7 @@ class Solver {
 	std::unique_ptr<BoundaryCondition> northBC;
 	std::unique_ptr<BoundaryCondition> southBC;
 
+	std::unique_ptr<MeshInitializer> meshInitializer;
 	std::unique_ptr<SourceTerm> sourceTerm;
 
 	Solver(Mesh &mesh) : mesh(mesh) {
@@ -33,14 +36,27 @@ class Solver {
 		UOld.resize(mesh.cellCount);
 	}
 
-	void init(const Vector &initVelocity) {
-		mesh.initAtmosphericEquilibrium();
+	void build() {
+		if (!topBC)
+			throw std::runtime_error("Solver build failed: topBC is not set.");
+		if (!bottomBC)
+			throw std::runtime_error("Solver build failed: bottomBC is not set.");
+		if (!westBC)
+			throw std::runtime_error("Solver build failed: westBC is not set.");
+		if (!eastBC)
+			throw std::runtime_error("Solver build failed: eastBC is not set.");
+		if (!northBC)
+			throw std::runtime_error("Solver build failed: northBC is not set.");
+		if (!southBC)
+			throw std::runtime_error("Solver build failed: southBC is not set.");
 
-		for (Cell &c : mesh.getCells()) {
-			c.U.ru = c.U.rho * initVelocity.x + drand(1e-5);
-			c.U.rv = c.U.rho * initVelocity.y + drand(1e-5);
-			c.U.rw = c.U.rho * initVelocity.z + drand(1e-5);
-		}
+		if (!sourceTerm)
+			throw std::runtime_error("Solver build failed: sourceTerm is not set.");
+		if (!meshInitializer)
+			throw std::runtime_error("Solver build failed: meshInitializer is not set.");
+
+		meshInitializer->initialize(mesh);
+		isBuilt = true;
 	}
 
 	double computeTimeStep() {
@@ -267,6 +283,10 @@ class Solver {
 	}
 
 	double updateStep() {
+		if (!isBuilt) {
+			throw std::runtime_error("Solver must be built before calling updateStep().");
+		}
+
 		double dt = computeTimeStep();
 
 		for (size_t i = 0; i < mesh.cellCount; ++i) {
