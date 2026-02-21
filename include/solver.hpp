@@ -57,7 +57,7 @@ class Solver {
 			rhoMin[i] = mesh.cells[i].U.rho;
 			rhoMax[i] = mesh.cells[i].U.rho;
 		}
-
+		
 		for (const Face &f : mesh.faces) {
 			double rhoL = mesh.cells[f.cellL].U.rho;
 			double rhoR = mesh.cells[f.cellR].U.rho;
@@ -67,7 +67,7 @@ class Solver {
 			rhoMax[f.cellL] = std::max(rhoMax[f.cellL], rhoR);
 			rhoMax[f.cellR] = std::max(rhoMax[f.cellR], rhoL);
 		}
-
+		
 		for (size_t i = 0; i < mesh.cells.size(); ++i) {
 			Cell &c = mesh.cells[i];
 
@@ -97,6 +97,7 @@ class Solver {
 	}
 
 	void reconstructAtFaces() {
+		#pragma omp parallel for
 		for (Face &f : mesh.faces) {
 			Cell &cL = mesh.cells[f.cellL];
 			Cell &cR = mesh.cells[f.cellR];
@@ -125,6 +126,7 @@ class Solver {
 	}
 
 	void computeGradients() {
+		#pragma omp parallel for
 		for (Cell &c : mesh.getAllCells()) {
 			c.grads.reset();
 		}
@@ -161,6 +163,7 @@ class Solver {
 			cR.grads.rphi -= geometricFlux * avgRphi;
 		}
 
+		#pragma omp parallel for
 		for (Cell &c : mesh.getCells()) {
 			c.grads.rho *= c.volumeInv;
 			c.grads.ru *= c.volumeInv;
@@ -176,6 +179,7 @@ class Solver {
 	}
 
 	void computeFluxesRusanov() {
+		#pragma omp parallel for
 		for (auto &f : mesh.faces) {
 			Vector vL = Vector(f.UL.ru, f.UL.rv, f.UL.rw) / f.UL.rho;
 			Vector vR = Vector(f.UR.ru, f.UR.rv, f.UR.rw) / f.UR.rho;
@@ -226,6 +230,7 @@ class Solver {
 	}
 
 	void applyRKStage(double dt, double alpha, double beta) {
+		#pragma omp parallel for
 		for (size_t i = 0; i < mesh.cellCount; ++i) {
 			Cell &c = mesh.cells[i];
 

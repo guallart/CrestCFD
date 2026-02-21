@@ -15,7 +15,7 @@ else
 endif
 
 CXX      := g++
-CXXFLAGS := -std=c++20 -Wall -Wextra -march=native -Wpedantic
+CXXFLAGS := -std=c++20 -Wall -Wextra -march=native -Wpedantic -fopenmp
 CPPFLAGS := -Iinclude -Isource
 
 ifeq ($(MODE), release)
