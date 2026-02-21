@@ -44,7 +44,7 @@ void testVelocityInletBC() {
     Face dummyFace(Vector(0,0,0), Vector(1,0,0), Vector(0,1,0));
     Cell dummyInner;
 
-    VelocityInletBC bc(velocityIn);
+    UniformVelocityInletBC bc(velocityIn);
     bc.apply(ghost, dummyInner, dummyFace);
 
     double expectedRho = expectedU.rho;

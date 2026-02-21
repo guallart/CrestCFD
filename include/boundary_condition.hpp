@@ -31,12 +31,12 @@ class SlipWallBC : public BoundaryCondition {
 	}
 };
 
-class VelocityInletBC : public BoundaryCondition {
+class UniformVelocityInletBC : public BoundaryCondition {
   private:
 	Vector velocityIn;
 
   public:
-	VelocityInletBC(const Vector &vel) : velocityIn(vel) {}
+	UniformVelocityInletBC(const Vector &vel) : velocityIn(vel) {}
 
 	void apply(Cell &ghostCell, const Cell &, const Face &) const override {
 		ghostCell.U.setToAdiabaticEq(ghostCell.center.z);
@@ -47,6 +47,26 @@ class VelocityInletBC : public BoundaryCondition {
 
 		double kineticEnergy = 0.5 * ghostCell.U.rho * velocityIn.normSq();
 		ghostCell.U.E += kineticEnergy;
+	}
+};
+
+class VelocityInletBC : public BoundaryCondition {
+  private:
+	std::function<Vector(const Vector &)> velocityFn;
+
+  public:
+	VelocityInletBC(std::function<Vector(const Vector &)> fn) : velocityFn(fn) {}
+
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const override {
+		Vector vel = velocityFn(ghostCell.center);
+		double pressure = innerCell.U.getPressure();
+
+		ghostCell.U.rho = innerCell.U.rho;
+		ghostCell.U.ru = ghostCell.U.rho * vel.x;
+		ghostCell.U.rv = ghostCell.U.rho * vel.y;
+		ghostCell.U.rw = ghostCell.U.rho * vel.z;
+		ghostCell.U.E = ghostCell.U.getEnergy(pressure);
+		ghostCell.U.rphi = 0.0;
 	}
 };
 
