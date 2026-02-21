@@ -46,6 +46,8 @@ clean:
 	@rm -rf benchmarks/static_flow/bin/*
 	@rm -rf benchmarks/colliding_jets/bin/*
 	@rm -rf benchmarks/colliding_jets/outputs/*
+	@rm -rf benchmarks/cavity_flow/bin/*
+	@rm -rf benchmarks/cavity_flow/outputs/*
 
 static_flow: $(STATIC_FLOW_SRC) $(HEADERS)
 	@mkdir -p benchmarks/static_flow/bin
