@@ -15,7 +15,6 @@ class Solver {
 	Mesh &mesh;
 	double time = 0.0;
 	double dt;
-	double charDist;
 	std::vector<double> cellLimiters;
 	std::vector<Conserved> UOld;
 
@@ -27,7 +26,6 @@ class Solver {
 	std::unique_ptr<BoundaryCondition> southBC;
 
 	Solver(Mesh &mesh) : mesh(mesh) {
-		charDist = std::min(mesh.dx, mesh.dy);
 		cellLimiters.resize(mesh.cells.size(), 1.0);
 		UOld.resize(mesh.cellCount);
 	}
@@ -49,17 +47,25 @@ class Solver {
 	}
 
 	double computeTimeStep() {
-		double maxWaveSpeed = EPSILON;
+		double maxInverseDt = EPSILON;
+
 		for (const Cell &c : mesh.getCells()) {
-			double u = std::sqrt(c.U.getVelocityMagSq());
-			double soundSpeed = c.U.getSpeedOfSound();
-			maxWaveSpeed = std::max(maxWaveSpeed, u + soundSpeed);
+			double c_sound = c.U.getSpeedOfSound();
+
+			double u = std::abs(c.U.ru / c.U.rho);
+			double v = std::abs(c.U.rv / c.U.rho);
+			double w = std::abs(c.U.rw / c.U.rho);
+
+			double invDtX = (u + c_sound) / c.dx;
+			double invDtY = (v + c_sound) / c.dy;
+			double invDtZ = (w + c_sound) / c.dz;
+
+			maxInverseDt = std::max(maxInverseDt, invDtX + invDtY + invDtZ);
 		}
 
-		double dt = CFL * charDist / maxWaveSpeed;
+		double dt = CFL / maxInverseDt;
 		return std::min(dt, MAX_DT);
 	}
-
 	void computeSlopeLimiters() {
 		constexpr double K = 5.0;
 

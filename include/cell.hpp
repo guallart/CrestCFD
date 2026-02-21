@@ -8,6 +8,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <vector>
+#include <limits>
 
 /*
 		 z
@@ -51,6 +52,7 @@ class Cell {
 	double volume;
 	double volumeInv;
 	double groundHeight;
+	double dx, dy, dz;
 	Vector center;
 	CellType type;
 	Conserved U;
@@ -67,6 +69,26 @@ class Cell {
 			sumCenters = sumCenters + vertices[vIdx];
 		}
 		center = sumCenters / static_cast<double>(verticesIdx.size());
+
+		double minX = std::numeric_limits<double>::max();
+		double maxX = std::numeric_limits<double>::lowest();
+		double minY = std::numeric_limits<double>::max();
+		double maxY = std::numeric_limits<double>::lowest();
+		double minZ = std::numeric_limits<double>::max();
+		double maxZ = std::numeric_limits<double>::lowest();
+		
+		for (size_t vIdx : verticesIdx) {
+			const Vector &v = vertices[vIdx];
+			minX = std::min(minX, v.x);
+			maxX = std::max(maxX, v.x);
+			minY = std::min(minY, v.y);
+			maxY = std::max(maxY, v.y);
+			minZ = std::min(minZ, v.z);
+			maxZ = std::max(maxZ, v.z);
+		}
+		dx = maxX - minX;
+		dy = maxY - minY;
+		dz = maxZ - minZ;
 
 		volume = 0.0;
 		for (size_t fIdx : facesIdx) {

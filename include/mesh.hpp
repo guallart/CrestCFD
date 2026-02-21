@@ -21,9 +21,6 @@ class Mesh {
 	std::vector<Vector> vertices;
 	std::vector<Face> faces;
 	std::vector<Cell> cells;
-	double dx, dy;
-	double Lx, Ly;
-	size_t Nx, Ny;
 	size_t cellCount;
 
 	Mesh() {}

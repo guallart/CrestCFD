@@ -1,6 +1,7 @@
 #pragma once
 
 #include "face.hpp"
+#include "math.hpp"
 #include "mesh.hpp"
 #include "vector.hpp"
 
@@ -40,17 +41,18 @@
 
 class MeshBuilder {
   public:
+	static Mesh RegularMesh(size_t Nx, size_t Ny, size_t Nz, double Lx, double Ly, double Lz) {
+		auto heights = linspace(0.0, Lz, Nz + 1);
+		return RegularMesh(Nx, Ny, Lx, Ly, heights);
+	}
+
 	static Mesh RegularMesh(size_t Nx, size_t Ny, double Lx, double Ly, std::vector<double> heights) {
 		Mesh mesh;
 
 		constexpr size_t ID_NONE = std::numeric_limits<size_t>::max();
 
-		mesh.Lx = Lx;
-		mesh.Ly = Ly;
-		mesh.Nx = Nx;
-		mesh.Ny = Ny;
-		mesh.dx = Lx / Nx;
-		mesh.dy = Ly / Ny;
+		double dx = Lx / Nx;
+		double dy = Ly / Ny;
 
 		std::sort(heights.begin(), heights.end());
 		size_t Nz = heights.size() - 1;
@@ -64,7 +66,7 @@ class MeshBuilder {
 		for (size_t k = 0; k < Nz + 1; ++k) {
 			for (size_t j = 0; j < Ny + 1; ++j) {
 				for (size_t i = 0; i < Nx + 1; ++i) {
-					Vector v = Vector(i * mesh.dx, j * mesh.dy, heights[k]);
+					Vector v = Vector(i * dx, j * dy, heights[k]);
 					v.setId(mesh.vertices.size());
 					mesh.vertices.push_back(v);
 				}
@@ -182,7 +184,7 @@ class MeshBuilder {
 				}
 			}
 		}
-		
+
 		for (Cell &cell : mesh.getCells()) {
 			cell.build(mesh.vertices, mesh.faces);
 		}
