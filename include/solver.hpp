@@ -6,6 +6,7 @@
 #include "face.hpp"
 #include "mesh.hpp"
 #include "profiles.hpp"
+#include "source_term.hpp"
 #include "vector.hpp"
 
 #include <memory>
@@ -25,6 +26,8 @@ class Solver {
 	std::unique_ptr<BoundaryCondition> northBC;
 	std::unique_ptr<BoundaryCondition> southBC;
 
+	std::unique_ptr<SourceTerm> sourceTerm;
+
 	Solver(Mesh &mesh) : mesh(mesh) {
 		cellLimiters.resize(mesh.cells.size(), 1.0);
 		UOld.resize(mesh.cellCount);
@@ -32,7 +35,7 @@ class Solver {
 
 	void init(const Vector &initVelocity) {
 		mesh.initAtmosphericEquilibrium();
-		
+
 		for (Cell &c : mesh.getCells()) {
 			c.U.ru = c.U.rho * initVelocity.x + drand(1e-5);
 			c.U.rv = c.U.rho * initVelocity.y + drand(1e-5);
@@ -60,6 +63,7 @@ class Solver {
 		double dt = CFL / maxInverseDt;
 		return std::min(dt, MAX_DT);
 	}
+
 	void computeSlopeLimiters() {
 		constexpr double K = 5.0;
 
@@ -257,13 +261,7 @@ class Solver {
 				fluxDivergence += sign * f.flux * f.area;
 			}
 
-			Conserved dU_dt_flux = fluxDivergence * c.volumeInv;
-			Conserved source;
-			source.rw = -c.U.rho * GRAVITY;
-			source.E = -c.U.rw * GRAVITY;
-
-			Conserved L_U = dU_dt_flux + source;
-
+			Conserved L_U = fluxDivergence * c.volumeInv + sourceTerm->compute(c);
 			c.U = alpha * UOld[i] + beta * (c.U + L_U * dt);
 		}
 	}

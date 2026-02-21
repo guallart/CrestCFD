@@ -19,9 +19,9 @@ int main() {
 
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Nz, Lx, Ly, Lz);
 
-	Vector v0(0.0, 0.0, 0.0);
-	Vector v1(10.0, 0.0, 0.0);
-	Vector v2(-10.0, 0.0, 0.0);
+	Vector velInit(0.0, 0.0, 0.0);
+	Vector velWest(10.0, 0.0, 0.0);
+	Vector velEast(-10.0, 0.0, 0.0);
 
 	auto sourceConditionWest = [Ly, Lz](const Vector &pos) -> bool {
 		return pos.x <= 0.0 && std::abs(pos.y - Ly / 2.0) < 3.0 && std::abs(pos.z - Lz / 2.0) < 3.0;
@@ -33,11 +33,12 @@ int main() {
 	Solver solver(mesh);
 	solver.topBC = std::make_unique<OutletBC>();
 	solver.bottomBC = std::make_unique<OutletBC>();
-	solver.westBC = std::make_unique<VelocityInletPhiSourceBC>(v1, sourceConditionWest);
-	solver.eastBC = std::make_unique<VelocityInletPhiSourceBC>(v2, sourceConditionEast);
+	solver.westBC = std::make_unique<VelocityInletPhiSourceBC>(velWest, sourceConditionWest);
+	solver.eastBC = std::make_unique<VelocityInletPhiSourceBC>(velEast, sourceConditionEast);
 	solver.northBC = std::make_unique<OutletBC>();
 	solver.southBC = std::make_unique<OutletBC>();
-	solver.init(v0);
+	solver.sourceTerm = std::make_unique<NoSource>();
+	solver.init(velInit);
 
 	double outputInterval = 0.1;
 	double nextOutputTime = 0.0;
