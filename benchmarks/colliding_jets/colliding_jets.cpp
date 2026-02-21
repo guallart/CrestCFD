@@ -53,7 +53,8 @@ int main() {
 		}
 
 		double dt = solver.updateStep();
-		std::cout << std::format("Iter: {}    Time: {:.4f}    dt: {:8.4e}\n", iterCount++, solver.time, dt);
+		double totalPhi = mesh.totalPhi();
+		std::cout << std::format("Iter: {}    Time: {:.4f}    dt: {:8.4e}   Total Phi: {:.4f}\n", iterCount++, solver.time, dt, totalPhi);
 	}
 
 	return 0;
