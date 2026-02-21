@@ -9,14 +9,6 @@
 #include <format>
 
 int main() {
-	// Terrain terrain = Terrain::LoadFromXYZ("./data/elevation.xyz");
-	// Terrain terrain = Terrain::LoadFromXYZ("./data/elevation_cropped.xyz");
-	// // terrain.exportToCSV("./outputs/terrain_output.csv");
-	// auto [minZ, maxZ] = terrain.getElevationRange();
-	// double heightAmp = maxZ - minZ;
-	// double maxHeight = maxZ + heightAmp * 0.5;
-	// double minHeight = minZ - heightAmp * 0.1;
-
 	size_t Nx = 51;
 	size_t Ny = 51;
 	size_t Nz = 151;
@@ -30,9 +22,16 @@ int main() {
 	std::vector<double> heights = linspace(minHeight, maxHeight, Nz + 1);
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
 
+	Vector inletVelocity(10.0, 0.0, 0.0);
+
 	Solver solver(mesh);
-	solver.setInletBC = xVelocityWithPhiSource;
-	solver.init();
+	solver.topBC = std::make_unique<SlipWallBC>();
+	solver.bottomBC = std::make_unique<SlipWallBC>();
+	solver.westBC = std::make_unique<VelocityInletPhiSourceBC>(inletVelocity);
+	solver.eastBC = std::make_unique<OutletBC>();
+	solver.northBC = std::make_unique<SlipWallBC>();
+	solver.southBC = std::make_unique<SlipWallBC>();
+	solver.init(inletVelocity);
 
 	size_t count = 0;
 	while (!mesh.checkNans()) {
@@ -40,15 +39,17 @@ int main() {
 
 		double maxVcells = 0.0;
 		double maxVghost = 0.0;
+		double maxPhi = 0.0;
 		for (const Cell &g : mesh.getGhostCells()) {
 			maxVghost = std::max(maxVghost, g.getVelocityMag());
+			maxPhi = std::max(maxPhi, g.U.rphi);
 		}
 		for (const Cell &c : mesh.getCells()) {
 			maxVcells = std::max(maxVcells, c.getVelocityMag());
 		}
 
-		std::cout << std::format("{}  Time: {:8.4f} dt: {:8.4e}  maxU: {:8.4e} maxU ghost: {:8.4e}\n", count++,
-								 solver.time, dt, maxVcells, maxVghost);
+		std::cout << std::format("{}  Time: {:8.4f} dt: {:8.4e}  maxU: {:8.4e} maxU ghost: {:8.4e} maxPhi: {:8.4e}\n", count,
+								 solver.time, dt, maxVcells, maxVghost, maxPhi);
 
 		auto fileName = std::format("./outputs/mesh_output_{:03}.vtk", count++);
 		saveToVtk(mesh, fileName);

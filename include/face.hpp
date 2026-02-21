@@ -7,7 +7,7 @@
 #include <functional>
 #include <vector>
 
-enum class FaceType { Interior, Terrain, Inlet, Outlet, Sky };
+enum class FaceType { Interior, Bottom, Top, West, East, North, South };
 
 class Face {
   private:

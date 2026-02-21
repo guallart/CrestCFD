@@ -104,45 +104,6 @@ class Cell {
 		return std::sqrt((U.ru * U.ru + U.rv * U.rv + U.rw * U.rw) / (U.rho * U.rho));
 	}
 
-	void setSlipWallBC(const Cell &inner, const Vector normal) {
-		Vector vInner = Vector(inner.U.ru, inner.U.rv, inner.U.rw) / inner.U.rho;
-		Vector vGhost = vInner - 2.0 * vInner.dot(normal) * normal;
-
-		U.rho = inner.U.rho;
-		U.ru = inner.U.rho * vGhost.x;
-		U.rv = inner.U.rho * vGhost.y;
-		U.rw = inner.U.rho * vGhost.z;
-
-		double pInner = inner.U.getPressure();
-		double dz = center.z - inner.center.z;
-		double pGhost = pInner - inner.U.rho * GRAVITY * dz;
-
-		U.E = U.getEnergy(pGhost);
-	}
-
-	void setInletBC(const Conserved inlet) {
-		U = inlet;
-	}
-
-	void setInletBC(const Vector &velocityIn) {
-		U.setToAdiabaticEq(center.z);
-
-		U.ru = U.rho * velocityIn.x;
-		U.rv = U.rho * velocityIn.y;
-		U.rw = U.rho * velocityIn.z;
-
-		double kineticEnergy = 0.5 * U.rho * velocityIn.normSq();
-		U.E += kineticEnergy;
-	}
-
-	void setOutletBC(const Cell &inner) {
-		U.setToAdiabaticEq(center.z);
-
-		U.ru = U.rho * inner.U.ru / inner.U.rho;
-		U.rv = U.rho * inner.U.ru / inner.U.rho;
-		U.rw = U.rho * inner.U.ru / inner.U.rho;
-	}
-
 	void setSkyBC() {
 		U.setToAdiabaticEq(center.z);
 	}
@@ -158,4 +119,4 @@ template <> struct hash<Cell> {
 		return f.id;
 	}
 };
-} // namespace std
+}

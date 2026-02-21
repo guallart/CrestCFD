@@ -1,0 +1,91 @@
+#pragma once
+
+#include "cell.hpp"
+#include "face.hpp"
+
+class BoundaryCondition {
+  public:
+	virtual ~BoundaryCondition() = default;
+
+	virtual void apply(Cell &ghostCell, const Cell &innerCell, const Face &boundaryFace) const = 0;
+};
+
+class SlipWallBC : public BoundaryCondition {
+  public:
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &boundaryFace) const override {
+		Vector vInner = Vector(innerCell.U.ru, innerCell.U.rv, innerCell.U.rw) / innerCell.U.rho;
+		Vector vGhost = vInner - 2.0 * vInner.dot(boundaryFace.normal) * boundaryFace.normal;
+
+		ghostCell.U.rho = innerCell.U.rho;
+		ghostCell.U.ru = innerCell.U.rho * vGhost.x;
+		ghostCell.U.rv = innerCell.U.rho * vGhost.y;
+		ghostCell.U.rw = innerCell.U.rho * vGhost.z;
+		ghostCell.U.rphi = innerCell.U.rphi;
+
+		double pInner = innerCell.U.getPressure();
+		double dz = ghostCell.center.z - innerCell.center.z;
+		double pGhost = pInner - innerCell.U.rho * GRAVITY * dz;
+
+		ghostCell.U.E = ghostCell.U.getEnergy(pGhost);
+	}
+};
+
+class VelocityInletBC : public BoundaryCondition {
+  private:
+	Vector velocityIn;
+
+  public:
+	VelocityInletBC(const Vector &vel) : velocityIn(vel) {}
+
+	void apply(Cell &ghostCell, const Cell &, const Face &) const override {
+		ghostCell.U.setToAdiabaticEq(ghostCell.center.z);
+
+		ghostCell.U.ru = ghostCell.U.rho * velocityIn.x;
+		ghostCell.U.rv = ghostCell.U.rho * velocityIn.y;
+		ghostCell.U.rw = ghostCell.U.rho * velocityIn.z;
+
+		double kineticEnergy = 0.5 * ghostCell.U.rho * velocityIn.normSq();
+		ghostCell.U.E += kineticEnergy;
+	}
+};
+
+class VelocityInletPhiSourceBC : public BoundaryCondition {
+  private:
+	Vector velocityIn;
+
+  public:
+	VelocityInletPhiSourceBC(const Vector &vel) : velocityIn(vel) {}
+
+	void apply(Cell &ghostCell, const Cell &, const Face &) const override {
+		ghostCell.U.setToAdiabaticEq(ghostCell.center.z);
+
+		ghostCell.U.ru = ghostCell.U.rho * velocityIn.x;
+		ghostCell.U.rv = ghostCell.U.rho * velocityIn.y;
+		ghostCell.U.rw = ghostCell.U.rho * velocityIn.z;
+
+		double kineticEnergy = 0.5 * ghostCell.U.rho * velocityIn.normSq();
+		ghostCell.U.E += kineticEnergy;
+
+		double x = ghostCell.center.x;
+		double y = ghostCell.center.y;
+		double z = ghostCell.center.z;
+
+		if (x <= 0.0 && std::abs(y - 0.5) < 0.25 && std::abs(z - 1.5) < 0.25) {
+			ghostCell.U.rphi = 100.0;
+		} else {
+			ghostCell.U.rphi = 0.0;
+		}
+	}
+};
+
+class OutletBC : public BoundaryCondition {
+  public:
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const override {
+		ghostCell.U.setToAdiabaticEq(ghostCell.center.z);
+
+		ghostCell.U.ru = ghostCell.U.rho * (innerCell.U.ru / innerCell.U.rho);
+		ghostCell.U.rv = ghostCell.U.rho * (innerCell.U.rv / innerCell.U.rho);
+		ghostCell.U.rw = ghostCell.U.rho * (innerCell.U.rw / innerCell.U.rho);
+		ghostCell.U.rphi = innerCell.U.rphi;
+	}
+};

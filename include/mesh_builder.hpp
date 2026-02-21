@@ -86,7 +86,7 @@ class MeshBuilder {
 					face.normal *= face.normal.x < 0.0 ? -1.0 : 1.0;
 					face.setId(mesh.faces.size());
 					face.vertexIdx = {v0.id, v3.id, v7.id, v4.id};
-					face.type = i == 0 || i == Nx ? FaceType::Inlet : FaceType::Interior;
+					face.type = i == 0 ? FaceType::West : i == Nx ? FaceType::East : FaceType::Interior;
 					mesh.faces.push_back(face);
 				}
 			}
@@ -105,7 +105,7 @@ class MeshBuilder {
 					face.normal *= face.normal.y < 0.0 ? -1.0 : 1.0;
 					face.setId(mesh.faces.size());
 					face.vertexIdx = {v0.id, v4.id, v5.id, v1.id};
-					face.type = j == 0 || j == Ny ? FaceType::Inlet : FaceType::Interior;
+					face.type = j == 0 ? FaceType::South : j == Ny ? FaceType::North : FaceType::Interior;
 					mesh.faces.push_back(face);
 				}
 			}
@@ -124,7 +124,7 @@ class MeshBuilder {
 					face.normal *= face.normal.z < 0.0 ? -1.0 : 1.0;
 					face.setId(mesh.faces.size());
 					face.vertexIdx = {v0.id, v1.id, v2.id, v3.id};
-					face.type = k == Nz ? FaceType::Sky : k == 0 ? FaceType::Terrain : FaceType::Interior;
+					face.type = k == 0 ? FaceType::Bottom : k == Nz ? FaceType::Top : FaceType::Interior;
 					mesh.faces.push_back(face);
 				}
 			}

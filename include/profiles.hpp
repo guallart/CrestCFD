@@ -29,7 +29,7 @@ inline void xVelocityWithPhiSource(const Vector &position, Conserved &U) {
 	double y = position.y;
 	double z = position.z;
 
-	if (x < 0 && std::abs(y - 0.5) < 0.25 && std::abs(z - 0.5) < 0.25) {
+	if (x < 0.1 && std::abs(y - 0.5) < 0.25 && std::abs(z - 0.5) < 0.25) {
 		U.rphi = 100.0;
 	}
 }
