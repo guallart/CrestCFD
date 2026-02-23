@@ -164,46 +164,44 @@ class Solver {
 			c.grads.reset();
 		}
 
-		for (const auto &face : mesh.faces) {
-			Cell &cL = mesh.cells[face.cellL];
-			Cell &cR = mesh.cells[face.cellR];
-
-			double distL = (cL.center - face.center).norm();
-			double distR = (cR.center - face.center).norm();
-			double w = distR / (distL + distR);
-
-			double avgRho = w * cL.U.rho + (1 - w) * cR.U.rho;
-			double avgRu = w * cL.U.ru + (1 - w) * cR.U.ru;
-			double avgRv = w * cL.U.rv + (1 - w) * cR.U.rv;
-			double avgRw = w * cL.U.rw + (1 - w) * cR.U.rw;
-			double avgE = w * cL.U.E + (1 - w) * cR.U.E;
-			double avgRphi = w * cL.U.rphi + (1 - w) * cR.U.rphi;
-
-			Vector geometricFlux = face.normal * face.area;
-
-			cL.grads.rho += geometricFlux * avgRho;
-			cL.grads.ru += geometricFlux * avgRu;
-			cL.grads.rv += geometricFlux * avgRv;
-			cL.grads.rw += geometricFlux * avgRw;
-			cL.grads.E += geometricFlux * avgE;
-			cL.grads.rphi += geometricFlux * avgRphi;
-
-			cR.grads.rho -= geometricFlux * avgRho;
-			cR.grads.ru -= geometricFlux * avgRu;
-			cR.grads.rv -= geometricFlux * avgRv;
-			cR.grads.rw -= geometricFlux * avgRw;
-			cR.grads.E -= geometricFlux * avgE;
-			cR.grads.rphi -= geometricFlux * avgRphi;
-		}
-
+		// TODO: precompute face coloring and paralellize face loop.
+		// now I'm repeating calculations
 #pragma omp parallel for
-		for (Cell &c : mesh.getCells()) {
-			c.grads.rho *= c.volumeInv;
-			c.grads.ru *= c.volumeInv;
-			c.grads.rv *= c.volumeInv;
-			c.grads.rw *= c.volumeInv;
-			c.grads.E *= c.volumeInv;
-			c.grads.rphi *= c.volumeInv;
+		for (Cell &cell : mesh.getCells()) {
+			for (size_t fIdx : cell.facesIdx) {
+				const Face &face = mesh.faces[fIdx];
+
+				int neighborIdx = (face.cellL == cell.id) ? face.cellR : face.cellL;
+				Cell &neighbor = mesh.cells[neighborIdx];
+
+				double distC = (cell.center - face.center).norm();
+				double distN = (neighbor.center - face.center).norm();
+				double w = distN / (distC + distN);
+
+				double avgRho = w * cell.U.rho + (1 - w) * neighbor.U.rho;
+				double avgRu = w * cell.U.ru + (1 - w) * neighbor.U.ru;
+				double avgRv = w * cell.U.rv + (1 - w) * neighbor.U.rv;
+				double avgRw = w * cell.U.rw + (1 - w) * neighbor.U.rw;
+				double avgE = w * cell.U.E + (1 - w) * neighbor.U.E;
+				double avgRphi = w * cell.U.rphi + (1 - w) * neighbor.U.rphi;
+
+				Vector outwardNormal = (face.cellL == cell.id) ? face.normal : face.normal * (-1.0);
+				Vector geometricFlux = outwardNormal * face.area;
+
+				cell.grads.rho += geometricFlux * avgRho;
+				cell.grads.ru += geometricFlux * avgRu;
+				cell.grads.rv += geometricFlux * avgRv;
+				cell.grads.rw += geometricFlux * avgRw;
+				cell.grads.E += geometricFlux * avgE;
+				cell.grads.rphi += geometricFlux * avgRphi;
+			}
+
+			cell.grads.rho *= cell.volumeInv;
+			cell.grads.ru *= cell.volumeInv;
+			cell.grads.rv *= cell.volumeInv;
+			cell.grads.rw *= cell.volumeInv;
+			cell.grads.E *= cell.volumeInv;
+			cell.grads.rphi *= cell.volumeInv;
 		}
 
 		for (Cell &g : mesh.getGhostCells()) {
