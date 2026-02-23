@@ -43,7 +43,7 @@ class Mesh {
 	}
 
 	std::span<Cell> getAllCells() {
-		return {cells.begin() + cellCount, cells.size() - cellCount};
+		return {cells.begin(), cells.size()};
 	}
 
 	std::span<const Cell> getAllCells() const {

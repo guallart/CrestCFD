@@ -2,7 +2,7 @@
 
 #define CFL 0.8
 #define GAMMA 1.4
-#define EPSILON 1e-6
+#define EPSILON 1e-8
 #define MAX_DT 1e-2
 
 #define PI 3.14159265358979323846

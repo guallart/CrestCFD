@@ -165,6 +165,24 @@ struct Conserved {
 		return rho == other.rho && ru == other.ru && rv == other.rv && rw == other.rw && E == other.E && rphi == other.rphi;
 	}
 
+	inline void min(const Conserved &other) {
+		rho = std::min(rho, other.rho);
+		ru = std::min(ru, other.ru);
+		rv = std::min(rv, other.rv);
+		rw = std::min(rw, other.rw);
+		E = std::min(E, other.E);
+		rphi = std::min(rphi, other.rphi);
+	}
+
+	inline void max(const Conserved &other) {
+		rho = std::max(rho, other.rho);
+		ru = std::max(ru, other.ru);
+		rv = std::max(rv, other.rv);
+		rw = std::max(rw, other.rw);
+		E = std::max(E, other.E);
+		rphi = std::max(rphi, other.rphi);
+	}
+
 	friend std::ostream &operator<<(std::ostream &os, const Conserved &v) {
 		os << "[" << v.rho << ", " << v.ru << ", " << v.rv << ", " << v.rw << ", " << v.E << ", " << v.rphi << "]";
 		return os;

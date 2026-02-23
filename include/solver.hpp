@@ -19,6 +19,8 @@ class Solver {
 	double time = 0.0;
 	double dt;
 	std::vector<double> cellLimiters;
+	std::vector<Conserved> cellMins;
+	std::vector<Conserved> cellMaxs;
 	std::vector<Conserved> UOld;
 
 	std::unique_ptr<BoundaryCondition> topBC;
@@ -33,6 +35,8 @@ class Solver {
 
 	Solver(Mesh &mesh) : mesh(mesh) {
 		cellLimiters.resize(mesh.cells.size(), 1.0);
+		cellMins.resize(mesh.cellCount);
+		cellMaxs.resize(mesh.cellCount);
 		UOld.resize(mesh.cellCount);
 	}
 
@@ -79,66 +83,70 @@ class Solver {
 		double dt = CFL / maxInverseDt;
 		return std::min(dt, MAX_DT);
 	}
-
 	void computeSlopeLimiters() {
 		constexpr double K = 5.0;
 
-		std::vector<double> rhoMin(mesh.cells.size());
-		std::vector<double> rhoMax(mesh.cells.size());
-
-		for (size_t i = 0; i < mesh.cells.size(); ++i) {
-			rhoMin[i] = mesh.cells[i].U.rho;
-			rhoMax[i] = mesh.cells[i].U.rho;
-		}
-
-		for (const Face &f : mesh.faces) {
-			double rhoL = mesh.cells[f.cellL].U.rho;
-			double rhoR = mesh.cells[f.cellR].U.rho;
-
-			rhoMin[f.cellL] = std::min(rhoMin[f.cellL], rhoR);
-			rhoMin[f.cellR] = std::min(rhoMin[f.cellR], rhoL);
-			rhoMax[f.cellL] = std::max(rhoMax[f.cellL], rhoR);
-			rhoMax[f.cellR] = std::max(rhoMax[f.cellR], rhoL);
-		}
-
-		for (size_t i = 0; i < mesh.cells.size(); ++i) {
+#pragma omp parallel for
+		for (size_t i = 0; i < mesh.cellCount; ++i) {
 			Cell &c = mesh.cells[i];
 
-			double phi_c = 1.0;
+			cellMins[i] = c.U;
+			cellMaxs[i] = c.U;
+
+			for (size_t fIdx : c.facesIdx) {
+				const Face &f = mesh.faces[fIdx];
+				int neighborIdx = (f.cellL == c.id) ? f.cellR : f.cellL;
+				const Cell &neighbor = mesh.cells[neighborIdx];
+
+				cellMins[i].min(neighbor.U);
+				cellMaxs[i].max(neighbor.U);
+			}
+		}
+
+#pragma omp parallel for
+		for (size_t i = 0; i < mesh.cellCount; ++i) {
+			Cell &c = mesh.cells[i];
+
 			double dx = std::cbrt(c.volume);
 			double epsilon_sq = std::pow(K * dx, 3);
+			double phi_cell = 1.0;
 
 			for (size_t fIdx : c.facesIdx) {
 				const Face &f = mesh.faces[fIdx];
 				Vector r_vec = f.center - c.center;
-				double delta_proj = c.grads.rho.dot(r_vec);
-				double phi_f = 1.0;
 
-				if (delta_proj > EPSILON) {
-					double delta_max = rhoMax[i] - c.U.rho;
-					phi_f = venkatakrishnan(delta_max, delta_proj, epsilon_sq);
-				} else if (delta_proj < -EPSILON) {
-					double delta_min = rhoMin[i] - c.U.rho;
-					phi_f = venkatakrishnan(delta_min, delta_proj, epsilon_sq);
-				}
+				auto computeVarLimiter = [&](double U_val, double grad_dot_r, double U_min_val, double U_max_val) -> double {
+					if (grad_dot_r > EPSILON) {
+						return venkatakrishnan(U_max_val - U_val, grad_dot_r, epsilon_sq);
+					} else if (grad_dot_r < -EPSILON) {
+						return venkatakrishnan(U_min_val - U_val, grad_dot_r, epsilon_sq);
+					}
+					return 1.0;
+				};
 
-				phi_c = std::min(phi_c, phi_f);
+				double phi_rho = computeVarLimiter(c.U.rho, c.grads.rho.dot(r_vec), cellMins[i].rho, cellMaxs[i].rho);
+				double phi_ru = computeVarLimiter(c.U.ru, c.grads.ru.dot(r_vec), cellMins[i].ru, cellMaxs[i].ru);
+				double phi_rv = computeVarLimiter(c.U.rv, c.grads.rv.dot(r_vec), cellMins[i].rv, cellMaxs[i].rv);
+				double phi_rw = computeVarLimiter(c.U.rw, c.grads.rw.dot(r_vec), cellMins[i].rw, cellMaxs[i].rw);
+				double phi_E = computeVarLimiter(c.U.E, c.grads.E.dot(r_vec), cellMins[i].E, cellMaxs[i].E);
+				double phi_rphi = computeVarLimiter(c.U.rphi, c.grads.rphi.dot(r_vec), cellMins[i].rphi, cellMaxs[i].rphi);
+
+				double phi_face = std::min({phi_rho, phi_ru, phi_rv, phi_rw, phi_E, phi_rphi});
+				phi_cell = std::min(phi_cell, phi_face);
 			}
 
-			cellLimiters[i] = std::max(0.0, phi_c);
+			cellLimiters[i] = std::max(0.0, phi_cell);
 		}
 	}
 
 	void reconstructAtFaces() {
 #pragma omp parallel for
 		for (Face &f : mesh.faces) {
-			Cell &cL = mesh.cells[f.cellL];
-			Cell &cR = mesh.cells[f.cellR];
+			const Cell &cL = mesh.cells[f.cellL];
+			const Cell &cR = mesh.cells[f.cellR];
 
-			// double phiL = cellLimiters[f.cellL];
-			// double phiR = cellLimiters[f.cellR];
-			double phiL = 0.0;
-			double phiR = 0.0;
+			double phiL = cellLimiters[f.cellL];
+			double phiR = cellLimiters[f.cellR];
 
 			Vector r_L = f.center - cL.center;
 			f.UL.rho = cL.U.rho + phiL * cL.grads.rho.dot(r_L);
@@ -222,13 +230,13 @@ class Solver {
 			double cR = f.UR.getSpeedOfSoundFromPressure(pressureR);
 			double Smax = std::max(std::abs(vnL) + cL, std::abs(vnR) + cR);
 
-			Conserved FL = Conserved(f.UL.rho * vnL, f.UL.ru * vnL + pressureL * f.normal.x,
-									 f.UL.rv * vnL + pressureL * f.normal.y, f.UL.rw * vnL + pressureL * f.normal.z,
-									 (f.UL.E + pressureL) * vnL, f.UL.rphi * vnL);
+			Conserved FL =
+				Conserved(f.UL.rho * vnL, f.UL.ru * vnL + pressureL * f.normal.x, f.UL.rv * vnL + pressureL * f.normal.y,
+						  f.UL.rw * vnL + pressureL * f.normal.z, (f.UL.E + pressureL) * vnL, f.UL.rphi * vnL);
 
-			Conserved FR = Conserved(f.UR.rho * vnR, f.UR.ru * vnR + pressureR * f.normal.x,
-									 f.UR.rv * vnR + pressureR * f.normal.y, f.UR.rw * vnR + pressureR * f.normal.z,
-									 (f.UR.E + pressureR) * vnR, f.UR.rphi * vnR);
+			Conserved FR =
+				Conserved(f.UR.rho * vnR, f.UR.ru * vnR + pressureR * f.normal.x, f.UR.rv * vnR + pressureR * f.normal.y,
+						  f.UR.rw * vnR + pressureR * f.normal.z, (f.UR.E + pressureR) * vnR, f.UR.rphi * vnR);
 
 			f.flux = 0.5 * (FL + FR) - 0.5 * Smax * (f.UR - f.UL);
 		}
@@ -258,7 +266,7 @@ class Solver {
 	void computeResiduals() {
 		setBoundaryConditions();
 		computeGradients();
-		// computeSlopeLimiters();
+		computeSlopeLimiters();
 		reconstructAtFaces();
 		computeFluxesRusanov();
 	}

@@ -57,14 +57,12 @@ double toDegrees(double radians) {
 }
 
 double venkatakrishnan(double delta_lim, double delta_proj, double epsilon_sq) {
-	if (std::abs(delta_proj) < EPSILON)
-		return 1.0;
+    if (std::abs(delta_proj) < EPSILON) return 1.0;
 
-	double num = (delta_lim * delta_lim + epsilon_sq) * delta_proj + 2.0 * (delta_proj * delta_proj) * delta_lim;
-	double den =
-		(delta_lim * delta_lim + 2.0 * (delta_proj * delta_proj) + delta_lim * delta_proj + epsilon_sq) * delta_proj;
+    double num = (delta_lim * delta_lim) + epsilon_sq + 2.0 * delta_proj * delta_lim;
+    double den = (delta_lim * delta_lim) + 2.0 * (delta_proj * delta_proj) + (delta_lim * delta_proj) + epsilon_sq;
 
-	return num / den;
+    return num / den;
 }
 
 double drand(double amplitude = 1.0) {
