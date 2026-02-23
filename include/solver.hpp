@@ -34,10 +34,11 @@ class Solver {
 	std::unique_ptr<SourceTerm> sourceTerm;
 
 	Solver(Mesh &mesh) : mesh(mesh) {
-		cellLimiters.resize(mesh.cells.size(), 1.0);
-		cellMins.resize(mesh.cellCount);
-		cellMaxs.resize(mesh.cellCount);
-		UOld.resize(mesh.cellCount);
+		size_t totalCells = mesh.cells.size();
+		cellLimiters.resize(totalCells, 1.0);
+		cellMins.resize(totalCells);
+		cellMaxs.resize(totalCells);
+		UOld.resize(totalCells);
 	}
 
 	void build() {
