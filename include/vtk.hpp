@@ -86,6 +86,14 @@ void saveToVtk(const Mesh &mesh, const std::string &filename) {
 		file << u << " " << v << " " << w << "\n";
 	}
 
+	file << "VECTORS Vorticity double\n";
+	for (const auto &cell : mesh.getCells()) {
+		double vort_x = cell.grads.w.y - cell.grads.v.z;
+		double vort_y = cell.grads.u.z - cell.grads.w.x;
+		double vort_z = cell.grads.v.x - cell.grads.u.y;
+		file << vort_x << " " << vort_y << " " << vort_z << "\n";
+	}
+
 	file << "SCALARS Energy double 1\n";
 	file << "LOOKUP_TABLE default\n";
 	for (const auto &cell : mesh.getCells()) {
