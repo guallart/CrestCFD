@@ -1,15 +1,18 @@
 #pragma once
 
 #include "vector.hpp"
-#include "vector.hpp"
-
 
 struct Gradients {
-    Vector rho, ru, rv, rw, E, rphi;
+	Vector rho, u, v, w, p, rphi;
 
-    Gradients() : rho(0,0,0), ru(0,0,0), rv(0,0,0), rw(0,0,0), E(0,0,0), rphi(0,0,0) {}
+	Gradients() : rho(0, 0, 0), u(0, 0, 0), v(0, 0, 0), w(0, 0, 0), p(0, 0, 0), rphi(0, 0, 0) {}
 
-    void reset() {
-        rho = Vector(0,0,0); ru = Vector(0,0,0); rv = Vector(0,0,0); rw = Vector(0,0,0); E = Vector(0,0,0); rphi = Vector(0,0,0);
-    }
+	void reset() {
+		rho = Vector(0, 0, 0);
+		u = Vector(0, 0, 0);
+		v = Vector(0, 0, 0);
+		w = Vector(0, 0, 0);
+		p = Vector(0, 0, 0);
+		rphi = Vector(0, 0, 0);
+	}
 };

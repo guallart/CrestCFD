@@ -6,6 +6,7 @@
 #include "face.hpp"
 #include "mesh.hpp"
 #include "mesh_initializer.hpp"
+#include "primitive.hpp"
 #include "profiles.hpp"
 #include "source_term.hpp"
 #include "vector.hpp"
@@ -19,8 +20,8 @@ class Solver {
 	double time = 0.0;
 	double dt;
 	std::vector<double> cellLimiters;
-	std::vector<Conserved> cellMins;
-	std::vector<Conserved> cellMaxs;
+	std::vector<Primitive> cellMins;
+	std::vector<Primitive> cellMaxs;
 	std::vector<Conserved> UOld;
 
 	std::unique_ptr<BoundaryCondition> topBC;
@@ -84,6 +85,7 @@ class Solver {
 		double dt = CFL / maxInverseDt;
 		return std::min(dt, MAX_DT);
 	}
+
 	void computeSlopeLimiters() {
 		constexpr double K = 5.0;
 
@@ -91,16 +93,16 @@ class Solver {
 		for (size_t i = 0; i < mesh.cellCount; ++i) {
 			Cell &c = mesh.cells[i];
 
-			cellMins[i] = c.U;
-			cellMaxs[i] = c.U;
+			cellMins[i] = c.prim;
+			cellMaxs[i] = c.prim;
 
 			for (size_t fIdx : c.facesIdx) {
 				const Face &f = mesh.faces[fIdx];
 				int neighborIdx = (f.cellL == c.id) ? f.cellR : f.cellL;
-				const Cell &neighbor = mesh.cells[neighborIdx];
+				const Cell &neighbour = mesh.cells[neighborIdx];
 
-				cellMins[i].min(neighbor.U);
-				cellMaxs[i].max(neighbor.U);
+				cellMins[i].min(neighbour.prim);
+				cellMaxs[i].max(neighbour.prim);
 			}
 		}
 
@@ -126,13 +128,13 @@ class Solver {
 				};
 
 				double phi_rho = computeVarLimiter(c.U.rho, c.grads.rho.dot(r_vec), cellMins[i].rho, cellMaxs[i].rho);
-				double phi_ru = computeVarLimiter(c.U.ru, c.grads.ru.dot(r_vec), cellMins[i].ru, cellMaxs[i].ru);
-				double phi_rv = computeVarLimiter(c.U.rv, c.grads.rv.dot(r_vec), cellMins[i].rv, cellMaxs[i].rv);
-				double phi_rw = computeVarLimiter(c.U.rw, c.grads.rw.dot(r_vec), cellMins[i].rw, cellMaxs[i].rw);
-				double phi_E = computeVarLimiter(c.U.E, c.grads.E.dot(r_vec), cellMins[i].E, cellMaxs[i].E);
+				double phi_u = computeVarLimiter(c.U.ru, c.grads.u.dot(r_vec), cellMins[i].u, cellMaxs[i].u);
+				double phi_v = computeVarLimiter(c.U.rv, c.grads.v.dot(r_vec), cellMins[i].v, cellMaxs[i].v);
+				double phi_w = computeVarLimiter(c.U.rw, c.grads.w.dot(r_vec), cellMins[i].w, cellMaxs[i].w);
+				double phi_p = computeVarLimiter(c.U.E, c.grads.p.dot(r_vec), cellMins[i].p, cellMaxs[i].p);
 				double phi_rphi = computeVarLimiter(c.U.rphi, c.grads.rphi.dot(r_vec), cellMins[i].rphi, cellMaxs[i].rphi);
 
-				double phi_face = std::min({phi_rho, phi_ru, phi_rv, phi_rw, phi_E, phi_rphi});
+				double phi_face = std::min({phi_rho, phi_u, phi_v, phi_w, phi_p, phi_rphi});
 				phi_cell = std::min(phi_cell, phi_face);
 			}
 
@@ -150,26 +152,32 @@ class Solver {
 			double phiR = cellLimiters[f.cellR];
 
 			Vector r_L = f.center - cL.center;
-			f.UL.rho = cL.U.rho + phiL * cL.grads.rho.dot(r_L);
-			f.UL.ru = cL.U.ru + phiL * cL.grads.ru.dot(r_L);
-			f.UL.rv = cL.U.rv + phiL * cL.grads.rv.dot(r_L);
-			f.UL.rw = cL.U.rw + phiL * cL.grads.rw.dot(r_L);
-			f.UL.E = cL.U.E + phiL * cL.grads.E.dot(r_L);
-			f.UL.rphi = cL.U.rphi + phiL * cL.grads.rphi.dot(r_L);
+			Primitive WL;
+			WL.rho = cL.prim.rho + phiL * cL.grads.rho.dot(r_L);
+			WL.u = cL.prim.u + phiL * cL.grads.u.dot(r_L);
+			WL.v = cL.prim.v + phiL * cL.grads.v.dot(r_L);
+			WL.w = cL.prim.w + phiL * cL.grads.w.dot(r_L);
+			WL.p = cL.prim.p + phiL * cL.grads.p.dot(r_L);
+			WL.rphi = cL.prim.rphi + phiL * cL.grads.rphi.dot(r_L);
 
 			Vector r_R = f.center - cR.center;
-			f.UR.rho = cR.U.rho + phiR * cR.grads.rho.dot(r_R);
-			f.UR.ru = cR.U.ru + phiR * cR.grads.ru.dot(r_R);
-			f.UR.rv = cR.U.rv + phiR * cR.grads.rv.dot(r_R);
-			f.UR.rw = cR.U.rw + phiR * cR.grads.rw.dot(r_R);
-			f.UR.E = cR.U.E + phiR * cR.grads.E.dot(r_R);
-			f.UR.rphi = cR.U.rphi + phiR * cR.grads.rphi.dot(r_R);
+			Primitive WR;
+			WR.rho = cR.prim.rho + phiR * cR.grads.rho.dot(r_R);
+			WR.u = cR.prim.u + phiR * cR.grads.u.dot(r_R);
+			WR.v = cR.prim.v + phiR * cR.grads.v.dot(r_R);
+			WR.w = cR.prim.w + phiR * cR.grads.w.dot(r_R);
+			WR.p = cR.prim.p + phiR * cR.grads.p.dot(r_R);
+			WR.rphi = cR.prim.rphi + phiR * cR.grads.rphi.dot(r_R);
+
+			f.UL.fromPrimitive(WL);
+			f.UR.fromPrimitive(WR);
 		}
 	}
 
 	void computeGradients() {
 #pragma omp parallel for
 		for (Cell &c : mesh.getAllCells()) {
+			c.prim = c.U.toPrimitive();
 			c.grads.reset();
 		}
 
@@ -187,29 +195,29 @@ class Solver {
 				double distN = (neighbor.center - face.center).norm();
 				double w = distN / (distC + distN);
 
-				double avgRho = w * cell.U.rho + (1 - w) * neighbor.U.rho;
-				double avgRu = w * cell.U.ru + (1 - w) * neighbor.U.ru;
-				double avgRv = w * cell.U.rv + (1 - w) * neighbor.U.rv;
-				double avgRw = w * cell.U.rw + (1 - w) * neighbor.U.rw;
-				double avgE = w * cell.U.E + (1 - w) * neighbor.U.E;
-				double avgRphi = w * cell.U.rphi + (1 - w) * neighbor.U.rphi;
+				double avgRho = w * cell.prim.rho + (1 - w) * neighbor.prim.rho;
+				double avgU = w * cell.prim.u + (1 - w) * neighbor.prim.u;
+				double avgV = w * cell.prim.v + (1 - w) * neighbor.prim.v;
+				double avgW = w * cell.prim.w + (1 - w) * neighbor.prim.w;
+				double avgP = w * cell.prim.p + (1 - w) * neighbor.prim.p;
+				double avgRphi = w * cell.prim.rphi + (1 - w) * neighbor.prim.rphi;
 
 				Vector outwardNormal = (face.cellL == cell.id) ? face.normal : face.normal * (-1.0);
 				Vector geometricFlux = outwardNormal * face.area;
 
 				cell.grads.rho += geometricFlux * avgRho;
-				cell.grads.ru += geometricFlux * avgRu;
-				cell.grads.rv += geometricFlux * avgRv;
-				cell.grads.rw += geometricFlux * avgRw;
-				cell.grads.E += geometricFlux * avgE;
+				cell.grads.u += geometricFlux * avgU;
+				cell.grads.v += geometricFlux * avgV;
+				cell.grads.w += geometricFlux * avgW;
+				cell.grads.p += geometricFlux * avgP;
 				cell.grads.rphi += geometricFlux * avgRphi;
 			}
 
 			cell.grads.rho *= cell.volumeInv;
-			cell.grads.ru *= cell.volumeInv;
-			cell.grads.rv *= cell.volumeInv;
-			cell.grads.rw *= cell.volumeInv;
-			cell.grads.E *= cell.volumeInv;
+			cell.grads.u *= cell.volumeInv;
+			cell.grads.v *= cell.volumeInv;
+			cell.grads.w *= cell.volumeInv;
+			cell.grads.p *= cell.volumeInv;
 			cell.grads.rphi *= cell.volumeInv;
 		}
 

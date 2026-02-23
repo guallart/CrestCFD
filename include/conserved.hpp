@@ -1,6 +1,7 @@
 #pragma once
 
 #include "config.hpp"
+#include "primitive.hpp"
 #include "vector.hpp"
 
 #include <cmath>
@@ -10,7 +11,8 @@ struct Conserved {
 	double rho, ru, rv, rw, E, rphi;
 
 	Conserved() : rho(0.0), ru(0.0), rv(0.0), rw(0.0), E(0.0), rphi(0.0) {}
-	Conserved(double rho, double ru, double rv, double rw, double E, double rphi) : rho(rho), ru(ru), rv(rv), rw(rw), E(E), rphi(rphi) {}
+	Conserved(double rho, double ru, double rv, double rw, double E, double rphi)
+		: rho(rho), ru(ru), rv(rv), rw(rw), E(E), rphi(rphi) {}
 
 	inline double getPressure() const {
 		double kineticEnergy = 0.5 * (ru * ru + rv * rv + rw * rw) / rho;
@@ -91,6 +93,24 @@ struct Conserved {
 
 	void setVelocity(const Vector &vel) {
 		setVelocity(vel.x, vel.y, vel.z);
+	}
+
+	Primitive toPrimitive() const {
+		double u = ru / rho;
+		double v = rv / rho;
+		double w = rw / rho;
+		double p = getPressure();
+		return Primitive(rho, u, v, w, p, rphi);
+	}
+
+	inline void fromPrimitive(const Primitive &prim) {
+		double kineticEnergy = 0.5 * rho * (prim.u * prim.u + prim.v * prim.v + prim.w * prim.w);
+
+		rho = prim.rho;
+		ru = rho * prim.u;
+		rv = rho * prim.v;
+		rw = rho * prim.w;
+		E = prim.p / (GAMMA - 1.0) + kineticEnergy;
 	}
 
 	friend Conserved operator+(Conserved lhs, const Conserved &rhs) {

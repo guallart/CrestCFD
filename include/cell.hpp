@@ -56,6 +56,7 @@ class Cell {
 	Vector center;
 	CellType type;
 	Conserved U;
+	Primitive prim;
 	Gradients grads;
 	size_t innerCellIdx; // only for ghost cells
 
