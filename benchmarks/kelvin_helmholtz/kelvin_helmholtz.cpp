@@ -10,9 +10,9 @@
 #include <format>
 
 int main() {
-	size_t Nx = 50;
+	size_t Nx = 70;
 	size_t Ny = 1;
-	size_t Nz = 50;
+	size_t Nz = 70;
 
 	double Lx = 100.0;
 	double Ly = 10.0;
@@ -52,7 +52,7 @@ int main() {
 	Solver solver(mesh);
 	solver.meshInitializer = std::make_unique<GeneralInitializer>(initFn);
 	solver.sourceTerm = std::make_unique<NoSource>();
-	solver.riemannSolver = std::make_unique<RusanovSolver>();
+	solver.riemannSolver = std::make_unique<HLLCSolver>();
 
 	solver.topBC = std::make_unique<SlipWallBC>();
 	solver.bottomBC = std::make_unique<SlipWallBC>();
