@@ -4,6 +4,8 @@
 #include "face.hpp"
 
 #include <functional>
+#include <limits>
+#include <unordered_map>
 
 class BoundaryCondition {
   public:
@@ -106,5 +108,44 @@ class OutletBC : public BoundaryCondition {
 		ghostCell.U.rv = ghostCell.U.rho * (innerCell.U.rv / innerCell.U.rho);
 		ghostCell.U.rw = ghostCell.U.rho * (innerCell.U.rw / innerCell.U.rho);
 		ghostCell.U.rphi = innerCell.U.rphi;
+	}
+};
+
+class PeriodicBC : public BoundaryCondition {
+  private:
+	const Mesh &meshRef;
+	std::unordered_map<size_t, size_t> ghostToTargetMap;
+
+  public:
+	PeriodicBC(const Mesh &mesh, const Vector &translation) : meshRef(mesh) {
+		for (const Cell &ghost : mesh.getGhostCells()) {
+			Vector targetCenter = ghost.center + translation;
+
+			size_t targetId = 0;
+			double minDistSq = std::numeric_limits<double>::max();
+
+			// TODO: This is really innefficient. Maybe I should pass the target cell id directly?
+			for (const Cell &inner : mesh.getCells()) {
+				double distSq = (inner.center - targetCenter).normSq();
+				if (distSq < minDistSq) {
+					minDistSq = distSq;
+					targetId = inner.id;
+				}
+			}
+
+			ghostToTargetMap[ghost.id] = targetId;
+		}
+	}
+
+	void apply(Cell &ghostCell, const Cell &, const Face &) const override {
+		auto it = ghostToTargetMap.find(ghostCell.id);
+
+		if (it != ghostToTargetMap.end()) {
+			size_t targetIdx = it->second;
+			const Cell &targetCell = meshRef.cells[targetIdx];
+
+			ghostCell.U = targetCell.U;
+			ghostCell.prim = targetCell.prim;
+		}
 	}
 };

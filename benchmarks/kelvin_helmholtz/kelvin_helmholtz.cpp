@@ -28,8 +28,8 @@ int main() {
 		double z_c = Lz / 2.0;
 		double u = std::tanh((pos.z - z_c) / 1.0);
 
-		double amplitude = 0.05;
-		double mode = 2.0;
+		double amplitude = 0.5;
+		double mode = 1.0;
 		double w = amplitude * std::sin(2.0 * M_PI * mode * pos.x / Lx) * std::exp(-((pos.z - z_c) * (pos.z - z_c)) / 4.0);
 
 		double rho = 1.0;
@@ -54,12 +54,12 @@ int main() {
 	solver.sourceTerm = std::make_unique<NoSource>();
 	solver.riemannSolver = std::make_unique<HLLCSolver>();
 
-	solver.topBC = std::make_unique<SlipWallBC>();
-	solver.bottomBC = std::make_unique<SlipWallBC>();
+	solver.topBC = std::make_unique<PeriodicBC>(mesh, Vector(0.0, -Lz, 0.0));
+	solver.bottomBC = std::make_unique<PeriodicBC>(mesh, Vector(0.0, Ly, 0.0));
 	solver.westBC = std::make_unique<VelocityInletBC>(velocityFn);
 	solver.eastBC = std::make_unique<VelocityInletBC>(velocityFn);
-	solver.northBC = std::make_unique<SlipWallBC>();
-	solver.southBC = std::make_unique<SlipWallBC>();
+	solver.northBC = std::make_unique<PeriodicBC>(mesh, Vector(0.0, 0.0, -Ly));
+	solver.southBC = std::make_unique<PeriodicBC>(mesh, Vector(0.0, 0.0, Ly));
 
 	solver.build();
 
