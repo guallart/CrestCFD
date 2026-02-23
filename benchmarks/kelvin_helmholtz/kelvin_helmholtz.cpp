@@ -3,15 +3,16 @@
 #include "mesh.hpp"
 #include "mesh_builder.hpp"
 #include "solver.hpp"
+#include "riemann_solver.hpp"
 #include "vtk.hpp"
 
 #include <cassert>
 #include <format>
 
 int main() {
-	size_t Nx = 200;
+	size_t Nx = 50;
 	size_t Ny = 1;
-	size_t Nz = 200;
+	size_t Nz = 50;
 
 	double Lx = 100.0;
 	double Ly = 10.0;
@@ -23,12 +24,21 @@ int main() {
 	Vector velUpper(1.0, 0.0, 0.0);
 	Vector velLower(-1.0, 0.0, 0.0);
 
-	auto initFn = [velUpper, velLower, Lz](const Vector &pos) -> Conserved {
-		if (pos.z < Lz / 2.0) {
-			return Conserved(1.0, velLower.x, velLower.y, velLower.z, 100000.0 / (GAMMA - 1.0), 0.0);
-		} else {
-			return Conserved(1.0, velUpper.x, velUpper.y, velUpper.z, 100000.0 / (GAMMA - 1.0), 0.0);
-		}
+	auto initFn = [Lx, Lz](const Vector &pos) -> Conserved {
+		double z_c = Lz / 2.0;
+		double u = std::tanh((pos.z - z_c) / 1.0);
+
+		double amplitude = 0.05;
+		double mode = 2.0;
+		double w = amplitude * std::sin(2.0 * M_PI * mode * pos.x / Lx) * std::exp(-((pos.z - z_c) * (pos.z - z_c)) / 4.0);
+
+		double rho = 1.0;
+		double pressure = 100000.0;
+
+		double kineticEnergy = 0.5 * rho * (u * u + w * w);
+		double E = pressure / (GAMMA - 1.0) + kineticEnergy;
+
+		return Conserved(rho, rho * u, 0.0, rho * w, E, 0.0);
 	};
 
 	auto velocityFn = [velUpper, velLower, Lz](const Vector &pos) -> Vector {
@@ -42,6 +52,7 @@ int main() {
 	Solver solver(mesh);
 	solver.meshInitializer = std::make_unique<GeneralInitializer>(initFn);
 	solver.sourceTerm = std::make_unique<NoSource>();
+	solver.riemannSolver = std::make_unique<RusanovSolver>();
 
 	solver.topBC = std::make_unique<SlipWallBC>();
 	solver.bottomBC = std::make_unique<SlipWallBC>();
@@ -52,7 +63,7 @@ int main() {
 
 	solver.build();
 
-	double outputInterval = 0.02;
+	double outputInterval = 0.05;
 	double nextOutputTime = 0.0;
 
 	size_t fileCount = 0;

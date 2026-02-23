@@ -8,6 +8,7 @@
 #include "mesh_initializer.hpp"
 #include "primitive.hpp"
 #include "profiles.hpp"
+#include "riemann_solver.hpp"
 #include "source_term.hpp"
 #include "vector.hpp"
 
@@ -33,6 +34,7 @@ class Solver {
 
 	std::unique_ptr<MeshInitializer> meshInitializer;
 	std::unique_ptr<SourceTerm> sourceTerm;
+	std::unique_ptr<RiemannSolver> riemannSolver;
 
 	Solver(Mesh &mesh) : mesh(mesh) {
 		size_t totalCells = mesh.cells.size();
@@ -60,6 +62,8 @@ class Solver {
 			throw std::runtime_error("Solver build failed: sourceTerm is not set.");
 		if (!meshInitializer)
 			throw std::runtime_error("Solver build failed: meshInitializer is not set.");
+		if (!riemannSolver)
+			throw std::runtime_error("Solver build failed: riemannSolver is not set.");
 
 		meshInitializer->initialize(mesh);
 		isBuilt = true;
@@ -277,7 +281,7 @@ class Solver {
 		computeGradients();
 		computeSlopeLimiters();
 		reconstructAtFaces();
-		computeFluxesRusanov();
+		riemannSolver->computeFluxes(mesh);
 	}
 
 	void applyRKStage(double dt, double alpha, double beta) {
