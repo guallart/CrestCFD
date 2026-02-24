@@ -40,15 +40,13 @@ class UniformVelocityInletBC : public BoundaryCondition {
   public:
 	UniformVelocityInletBC(const Vector &vel) : velocityIn(vel) {}
 
-	void apply(Cell &ghostCell, const Cell &, const Face &) const override {
-		ghostCell.U.setToAdiabaticEq(ghostCell.center.z);
-
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const override {
+		ghostCell.U.rho = innerCell.U.rho;
 		ghostCell.U.ru = ghostCell.U.rho * velocityIn.x;
 		ghostCell.U.rv = ghostCell.U.rho * velocityIn.y;
 		ghostCell.U.rw = ghostCell.U.rho * velocityIn.z;
-
-		double kineticEnergy = 0.5 * ghostCell.U.rho * velocityIn.normSq();
-		ghostCell.U.E += kineticEnergy;
+		ghostCell.U.E = ghostCell.U.getEnergy(innerCell.U.getPressure());
+		ghostCell.U.rphi = 0.0;
 	}
 };
 
@@ -61,13 +59,11 @@ class VelocityInletBC : public BoundaryCondition {
 
 	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const override {
 		Vector vel = velocityFn(ghostCell.center);
-		double pressure = innerCell.U.getPressure();
-
 		ghostCell.U.rho = innerCell.U.rho;
 		ghostCell.U.ru = ghostCell.U.rho * vel.x;
 		ghostCell.U.rv = ghostCell.U.rho * vel.y;
 		ghostCell.U.rw = ghostCell.U.rho * vel.z;
-		ghostCell.U.E = ghostCell.U.getEnergy(pressure);
+		ghostCell.U.E = ghostCell.U.getEnergy(innerCell.U.getPressure());
 		ghostCell.U.rphi = 0.0;
 	}
 };
@@ -75,15 +71,15 @@ class VelocityInletBC : public BoundaryCondition {
 class VelocityInletPhiSourceBC : public BoundaryCondition {
   private:
 	Vector velocityIn;
+	double phiValue;
 	std::function<bool(const Vector &)> isActiveAt;
 
   public:
-	VelocityInletPhiSourceBC(const Vector &vel, std::function<bool(const Vector &)> conditionFn)
-		: velocityIn(vel), isActiveAt(std::move(conditionFn)) {}
+	VelocityInletPhiSourceBC(const Vector &vel, double phi, std::function<bool(const Vector &)> conditionFn)
+		: velocityIn(vel), phiValue(phi), isActiveAt(std::move(conditionFn)) {}
 
-	void apply(Cell &ghostCell, const Cell &, const Face &) const override {
-		ghostCell.U.setToAdiabaticEq(ghostCell.center.z);
-
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const override {
+		ghostCell.U.rho = innerCell.U.rho;
 		ghostCell.U.ru = ghostCell.U.rho * velocityIn.x;
 		ghostCell.U.rv = ghostCell.U.rho * velocityIn.y;
 		ghostCell.U.rw = ghostCell.U.rho * velocityIn.z;
@@ -92,7 +88,7 @@ class VelocityInletPhiSourceBC : public BoundaryCondition {
 		ghostCell.U.E += kineticEnergy;
 
 		if (isActiveAt(ghostCell.center)) {
-			ghostCell.U.rphi = 100.0;
+			ghostCell.U.rphi = phiValue * ghostCell.U.rho;
 		} else {
 			ghostCell.U.rphi = 0.0;
 		}
@@ -102,11 +98,11 @@ class VelocityInletPhiSourceBC : public BoundaryCondition {
 class OutletBC : public BoundaryCondition {
   public:
 	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const override {
-		ghostCell.U.setToAdiabaticEq(ghostCell.center.z);
-
+		ghostCell.U.rho = innerCell.U.rho;
 		ghostCell.U.ru = ghostCell.U.rho * (innerCell.U.ru / innerCell.U.rho);
 		ghostCell.U.rv = ghostCell.U.rho * (innerCell.U.rv / innerCell.U.rho);
 		ghostCell.U.rw = ghostCell.U.rho * (innerCell.U.rw / innerCell.U.rho);
+		ghostCell.U.E = ghostCell.U.getEnergy(innerCell.U.getPressure());
 		ghostCell.U.rphi = innerCell.U.rphi;
 	}
 };
