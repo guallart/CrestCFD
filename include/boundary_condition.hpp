@@ -2,20 +2,15 @@
 
 #include "cell.hpp"
 #include "face.hpp"
+#include "mesh.hpp"
 
 #include <functional>
 #include <limits>
 #include <unordered_map>
 
-class BoundaryCondition {
+class SlipWallBC {
   public:
-	virtual ~BoundaryCondition() = default;
-	virtual void apply(Cell &ghostCell, const Cell &innerCell, const Face &boundaryFace) const = 0;
-};
-
-class SlipWallBC : public BoundaryCondition {
-  public:
-	void apply(Cell &ghostCell, const Cell &innerCell, const Face &boundaryFace) const override {
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &boundaryFace) const {
 		Vector vInner = Vector(innerCell.U.ru, innerCell.U.rv, innerCell.U.rw) / innerCell.U.rho;
 		Vector vGhost = vInner - 2.0 * vInner.dot(boundaryFace.normal) * boundaryFace.normal;
 
@@ -33,14 +28,14 @@ class SlipWallBC : public BoundaryCondition {
 	}
 };
 
-class UniformVelocityInletBC : public BoundaryCondition {
+class UniformVelocityInletBC {
   private:
 	Vector velocityIn;
 
   public:
 	UniformVelocityInletBC(const Vector &vel) : velocityIn(vel) {}
 
-	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const override {
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const {
 		ghostCell.U.rho = innerCell.U.rho;
 		ghostCell.U.ru = ghostCell.U.rho * velocityIn.x;
 		ghostCell.U.rv = ghostCell.U.rho * velocityIn.y;
@@ -50,14 +45,14 @@ class UniformVelocityInletBC : public BoundaryCondition {
 	}
 };
 
-class VelocityInletBC : public BoundaryCondition {
+class VelocityInletBC {
   private:
 	std::function<Vector(const Vector &)> velocityFn;
 
   public:
 	VelocityInletBC(std::function<Vector(const Vector &)> fn) : velocityFn(fn) {}
 
-	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const override {
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const {
 		Vector vel = velocityFn(ghostCell.center);
 		ghostCell.U.rho = innerCell.U.rho;
 		ghostCell.U.ru = ghostCell.U.rho * vel.x;
@@ -68,7 +63,7 @@ class VelocityInletBC : public BoundaryCondition {
 	}
 };
 
-class VelocityInletPhiSourceBC : public BoundaryCondition {
+class VelocityInletPhiSourceBC {
   private:
 	Vector velocityIn;
 	double phiValue;
@@ -78,7 +73,7 @@ class VelocityInletPhiSourceBC : public BoundaryCondition {
 	VelocityInletPhiSourceBC(const Vector &vel, double phi, std::function<bool(const Vector &)> conditionFn)
 		: velocityIn(vel), phiValue(phi), isActiveAt(std::move(conditionFn)) {}
 
-	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const override {
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const {
 		ghostCell.U.rho = innerCell.U.rho;
 		ghostCell.U.ru = ghostCell.U.rho * velocityIn.x;
 		ghostCell.U.rv = ghostCell.U.rho * velocityIn.y;
@@ -95,9 +90,9 @@ class VelocityInletPhiSourceBC : public BoundaryCondition {
 	}
 };
 
-class OutletBC : public BoundaryCondition {
+class OutletBC {
   public:
-	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const override {
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const {
 		ghostCell.U.rho = innerCell.U.rho;
 		ghostCell.U.ru = ghostCell.U.rho * (innerCell.U.ru / innerCell.U.rho);
 		ghostCell.U.rv = ghostCell.U.rho * (innerCell.U.rv / innerCell.U.rho);
@@ -107,9 +102,9 @@ class OutletBC : public BoundaryCondition {
 	}
 };
 
-class PeriodicBC : public BoundaryCondition {
+class PeriodicBC {
   private:
-	const Mesh &meshRef;
+	std::reference_wrapper<const Mesh> meshRef;
 	std::unordered_map<size_t, size_t> ghostToTargetMap;
 
   public:
@@ -133,15 +128,82 @@ class PeriodicBC : public BoundaryCondition {
 		}
 	}
 
-	void apply(Cell &ghostCell, const Cell &, const Face &) const override {
+	void apply(Cell &ghostCell, const Cell &, const Face &) const {
 		auto it = ghostToTargetMap.find(ghostCell.id);
 
 		if (it != ghostToTargetMap.end()) {
 			size_t targetIdx = it->second;
-			const Cell &targetCell = meshRef.cells[targetIdx];
+			const Cell &targetCell = meshRef.get().cells[targetIdx];
 
 			ghostCell.U = targetCell.U;
 			ghostCell.prim = targetCell.prim;
 		}
 	}
 };
+
+using AnyBC =
+	std::variant<SlipWallBC, UniformVelocityInletBC, OutletBC, PeriodicBC, VelocityInletBC, VelocityInletPhiSourceBC>;
+
+struct BoundaryPatch {
+	std::string name;
+	std::vector<size_t> ghostCellIds;
+	AnyBC bc;
+};
+
+std::vector<BoundaryPatch> getBoundaryPatches(std::unordered_map<FaceType, AnyBC> &bcMap, const Mesh &mesh) {
+	std::vector<size_t> topFaces;
+	std::vector<size_t> bottomFaces;
+	std::vector<size_t> westFaces;
+	std::vector<size_t> eastFaces;
+	std::vector<size_t> northFaces;
+	std::vector<size_t> southFaces;
+
+	for (const Cell &c : mesh.getGhostCells()) {
+		size_t faceId = c.facesIdx[0];
+		const FaceType fType = mesh.faces[faceId].type;
+		switch (fType) {
+		case FaceType::Interior:
+			continue;
+			break;
+		case FaceType::Bottom:
+			bottomFaces.push_back(c.id);
+			break;
+		case FaceType::Top:
+			topFaces.push_back(c.id);
+			break;
+		case FaceType::West:
+			westFaces.push_back(c.id);
+			break;
+		case FaceType::East:
+			eastFaces.push_back(c.id);
+			break;
+		case FaceType::North:
+			northFaces.push_back(c.id);
+			break;
+		case FaceType::South:
+			southFaces.push_back(c.id);
+			break;
+		}
+	}
+
+	std::vector<BoundaryPatch> patches;
+	patches.emplace_back(BoundaryPatch{.name = "Top", .ghostCellIds = std::move(topFaces), .bc = bcMap[FaceType::Top]});
+	patches.emplace_back(
+		BoundaryPatch{.name = "Bottom", .ghostCellIds = std::move(bottomFaces), .bc = bcMap[FaceType::Bottom]});
+	patches.emplace_back(BoundaryPatch{.name = "West", .ghostCellIds = std::move(westFaces), .bc = bcMap[FaceType::West]});
+	patches.emplace_back(BoundaryPatch{.name = "East", .ghostCellIds = std::move(eastFaces), .bc = bcMap[FaceType::East]});
+	patches.emplace_back(
+		BoundaryPatch{.name = "North", .ghostCellIds = std::move(northFaces), .bc = bcMap[FaceType::North]});
+	patches.emplace_back(
+		BoundaryPatch{.name = "South", .ghostCellIds = std::move(southFaces), .bc = bcMap[FaceType::South]});
+
+	return patches;
+}
+
+void initializeMesh(const std::function<Conserved(const Vector &)> &initFn, Mesh &mesh) {
+#pragma omp parallel for
+	for (Cell &cell : mesh.getCells()) {
+		cell.U = initFn(cell.center);
+		cell.prim = cell.U.toPrimitive();
+	}
+}

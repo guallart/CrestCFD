@@ -2,38 +2,41 @@
 #include "math.hpp"
 #include "mesh.hpp"
 #include "mesh_builder.hpp"
-#include "solver.hpp"
 #include "riemann_solver.hpp"
+#include "boundary_condition.hpp"
+#include "source_term.hpp"
+#include "solver.hpp"
 #include "vtk.hpp"
 
 #include <cassert>
 #include <format>
 
 int main() {
-	size_t Nx = 70;
+	size_t Nx = 200;
 	size_t Ny = 1;
-	size_t Nz = 70;
+	size_t Nz = 200;
 
-	double Lx = 100.0;
-	double Ly = 10.0;
-	double Lz = 100.0;
+	double Lx = 1.0;
+	double Ly = 0.05;
+	double Lz = 1.0;
 
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Nz, Lx, Ly, Lz);
 
-	Vector velInit(0.0, 0.0, 0.0);
-	Vector velUpper(1.0, 0.0, 0.0);
-	Vector velLower(-1.0, 0.0, 0.0);
-
 	auto initFn = [Lx, Lz](const Vector &pos) -> Conserved {
-		double z_c = Lz / 2.0;
-		double u = std::tanh((pos.z - z_c) / 1.0);
+		double u, rho;
+		if (std::abs(pos.z - Lz / 2.0) < 0.25 * Lz) {
+			u = 0.5;
+			rho = 2.0;
+		} else {
+			u = -0.5;
+			rho = 1.0;
+		}
 
-		double amplitude = 0.5;
+		double amplitude = 0.01;
 		double mode = 1.0;
-		double w = amplitude * std::sin(2.0 * M_PI * mode * pos.x / Lx) * std::exp(-((pos.z - z_c) * (pos.z - z_c)) / 4.0);
+		double w = amplitude * std::sin(2.0 * PI * mode * pos.x / Lx);
 
-		double rho = 1.0;
-		double pressure = 100000.0;
+		double pressure = 2.5;
 
 		double kineticEnergy = 0.5 * rho * (u * u + w * w);
 		double E = pressure / (GAMMA - 1.0) + kineticEnergy;
@@ -41,27 +44,21 @@ int main() {
 		return Conserved(rho, rho * u, 0.0, rho * w, E, 0.0);
 	};
 
-	auto velocityFn = [velUpper, velLower, Lz](const Vector &pos) -> Vector {
-		if (pos.z < Lz / 2.0) {
-			return velLower;
-		} else {
-			return velUpper;
-		}
-	};
+	initializeMesh(initFn, mesh);
 
-	Solver solver(mesh);
-	solver.meshInitializer = std::make_unique<GeneralInitializer>(initFn);
-	solver.sourceTerm = std::make_unique<NoSource>();
-	solver.riemannSolver = std::make_unique<HLLCSolver>();
+	std::unordered_map<FaceType, AnyBC> bcMap;
+	bcMap[FaceType::Top] = PeriodicBC(mesh, Vector(0.0, 0.0, -Lz));
+	bcMap[FaceType::Bottom] = PeriodicBC(mesh, Vector(0.0, 0.0, Lz));
+	bcMap[FaceType::West] = PeriodicBC(mesh, Vector(-Lx, 0.0, 0.0));
+	bcMap[FaceType::East] = PeriodicBC(mesh, Vector(Lx, 0.0, 0.0));
+	bcMap[FaceType::North] = PeriodicBC(mesh, Vector(0.0, -Ly, 0.0));
+	bcMap[FaceType::South] = PeriodicBC(mesh, Vector(0.0, Ly, 0.0));
+	std::vector<BoundaryPatch> boundaryPatches = getBoundaryPatches(bcMap, mesh);
 
-	solver.topBC = std::make_unique<PeriodicBC>(mesh, Vector(0.0, -Lz, 0.0));
-	solver.bottomBC = std::make_unique<PeriodicBC>(mesh, Vector(0.0, Ly, 0.0));
-	solver.westBC = std::make_unique<VelocityInletBC>(velocityFn);
-	solver.eastBC = std::make_unique<VelocityInletBC>(velocityFn);
-	solver.northBC = std::make_unique<PeriodicBC>(mesh, Vector(0.0, 0.0, -Ly));
-	solver.southBC = std::make_unique<PeriodicBC>(mesh, Vector(0.0, 0.0, Ly));
+	HLLCSolver riemannSolver;
+	NoSource sourceTerm;
 
-	solver.build();
+	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
 
 	double outputInterval = 0.05;
 	double nextOutputTime = 0.0;
@@ -70,14 +67,16 @@ int main() {
 	size_t iterCount = 0;
 
 	while (!mesh.checkNans()) {
+		bool fileSaved = false;
 		if (solver.time >= nextOutputTime) {
 			auto fileName = std::format("./benchmarks/kelvin_helmholtz/outputs/kelvin_helmholtz_{:03}.vtk", fileCount++);
 			saveToVtk(mesh, fileName);
 			nextOutputTime += outputInterval;
+			fileSaved = true;
 		}
 
 		double dt = solver.updateStep();
-		std::cout << std::format("Iter: {}    Time: {:.4f}    dt: {:8.4e}\n", iterCount++, solver.time, dt);
+		std::cout << std::format("Iter: {}    Time: {:.4f}    dt: {:8.4e}    {}\n", iterCount++, solver.time, dt, fileSaved ? "Output saved" : "");
 	}
 
 	return 0;

@@ -7,66 +7,35 @@
 #include "mesh.hpp"
 #include "mesh_initializer.hpp"
 #include "primitive.hpp"
-#include "profiles.hpp"
 #include "riemann_solver.hpp"
 #include "source_term.hpp"
 #include "vector.hpp"
 
+#include <functional>
 #include <memory>
 
-class Solver {
+template <typename SourceTermType, typename RiemannSolverType> class Solver {
   public:
-	bool isBuilt = false;
 	Mesh &mesh;
 	double time = 0.0;
 	double dt;
+
+	SourceTermType sourceTerm;
+	RiemannSolverType riemannSolver;
+	std::vector<BoundaryPatch> patches;
+
 	std::vector<double> cellLimiters;
 	std::vector<Primitive> cellMins;
 	std::vector<Primitive> cellMaxs;
 	std::vector<Conserved> UOld;
 
-	std::unique_ptr<BoundaryCondition> topBC;
-	std::unique_ptr<BoundaryCondition> bottomBC;
-	std::unique_ptr<BoundaryCondition> westBC;
-	std::unique_ptr<BoundaryCondition> eastBC;
-	std::unique_ptr<BoundaryCondition> northBC;
-	std::unique_ptr<BoundaryCondition> southBC;
-
-	std::unique_ptr<MeshInitializer> meshInitializer;
-	std::unique_ptr<SourceTerm> sourceTerm;
-	std::unique_ptr<RiemannSolver> riemannSolver;
-
-	Solver(Mesh &mesh) : mesh(mesh) {
+	Solver(Mesh &mesh, SourceTermType src, RiemannSolverType rs, std::vector<BoundaryPatch> bcs)
+		: mesh(mesh), sourceTerm(src), riemannSolver(rs), patches(bcs) {
 		size_t totalCells = mesh.cells.size();
 		cellLimiters.resize(totalCells, 1.0);
 		cellMins.resize(totalCells);
 		cellMaxs.resize(totalCells);
 		UOld.resize(totalCells);
-	}
-
-	void build() {
-		if (!topBC)
-			throw std::runtime_error("Solver build failed: topBC is not set.");
-		if (!bottomBC)
-			throw std::runtime_error("Solver build failed: bottomBC is not set.");
-		if (!westBC)
-			throw std::runtime_error("Solver build failed: westBC is not set.");
-		if (!eastBC)
-			throw std::runtime_error("Solver build failed: eastBC is not set.");
-		if (!northBC)
-			throw std::runtime_error("Solver build failed: northBC is not set.");
-		if (!southBC)
-			throw std::runtime_error("Solver build failed: southBC is not set.");
-
-		if (!sourceTerm)
-			throw std::runtime_error("Solver build failed: sourceTerm is not set.");
-		if (!meshInitializer)
-			throw std::runtime_error("Solver build failed: meshInitializer is not set.");
-		if (!riemannSolver)
-			throw std::runtime_error("Solver build failed: riemannSolver is not set.");
-
-		meshInitializer->initialize(mesh);
-		isBuilt = true;
 	}
 
 	double computeTimeStep() {
@@ -255,33 +224,28 @@ class Solver {
 		}
 	}
 
-	void setBoundaryConditions() {
-		for (Cell &ghost : mesh.getGhostCells()) {
-			const Face &f = mesh.faces[ghost.facesIdx[0]];
-			const Cell &inner = mesh.cells[ghost.innerCellIdx];
-
-			if (f.type == FaceType::North) {
-				northBC->apply(ghost, inner, f);
-			} else if (f.type == FaceType::South) {
-				southBC->apply(ghost, inner, f);
-			} else if (f.type == FaceType::East) {
-				eastBC->apply(ghost, inner, f);
-			} else if (f.type == FaceType::West) {
-				westBC->apply(ghost, inner, f);
-			} else if (f.type == FaceType::Top) {
-				topBC->apply(ghost, inner, f);
-			} else { // f.type == FaceType::Bottom
-				bottomBC->apply(ghost, inner, f);
-			}
+	void applyBoundaryConditions() {
+#pragma omp parallel for
+		for (const BoundaryPatch &patch : patches) {
+			std::visit(
+				[&](auto &&actualBC) {
+					for (size_t ghostIdx : patch.ghostCellIds) {
+						Cell &ghostCell = mesh.cells[ghostIdx];
+						const Cell &innerCell = mesh.cells[ghostCell.innerCellIdx];
+						const Face &boundaryFace = mesh.faces[ghostCell.facesIdx[0]];
+						actualBC.apply(ghostCell, innerCell, boundaryFace);
+					}
+				},
+				patch.bc);
 		}
 	}
 
 	void computeResiduals() {
-		setBoundaryConditions();
+		applyBoundaryConditions();
 		computeGradients();
 		computeSlopeLimiters();
 		reconstructAtFaces();
-		riemannSolver->computeFluxes(mesh);
+		riemannSolver.computeFluxes(mesh);
 	}
 
 	void applyRKStage(double dt, double alpha, double beta) {
@@ -296,16 +260,12 @@ class Solver {
 				fluxDivergence += sign * f.flux * f.area;
 			}
 
-			Conserved L_U = fluxDivergence * c.volumeInv + sourceTerm->compute(c);
+			Conserved L_U = fluxDivergence * c.volumeInv + sourceTerm(c);
 			c.U = alpha * UOld[i] + beta * (c.U + L_U * dt);
 		}
 	}
 
 	double updateStep() {
-		if (!isBuilt) {
-			throw std::runtime_error("Solver must be built before calling updateStep().");
-		}
-
 		double dt = computeTimeStep();
 
 		for (size_t i = 0; i < mesh.cellCount; ++i) {

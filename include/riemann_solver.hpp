@@ -1,15 +1,10 @@
 #pragma once
+
 #include "mesh.hpp"
 
-class RiemannSolver {
+struct RusanovSolver {
   public:
-	virtual ~RiemannSolver() = default;
-	virtual void computeFluxes(Mesh &mesh) = 0;
-};
-
-class RusanovSolver : public RiemannSolver {
-  public:
-	void computeFluxes(Mesh &mesh) override {
+	void computeFluxes(Mesh &mesh) {
 #pragma omp parallel for
 		for (auto &f : mesh.faces) {
 			Vector vL = Vector(f.UL.ru, f.UL.rv, f.UL.rw) / f.UL.rho;
@@ -35,9 +30,9 @@ class RusanovSolver : public RiemannSolver {
 	}
 };
 
-class HLLCSolver : public RiemannSolver {
+class HLLCSolver {
   public:
-	void computeFluxes(Mesh &mesh) override {
+	void computeFluxes(Mesh &mesh) {
 #pragma omp parallel for
 		for (Face &f : mesh.faces) {
 			double nx = f.normal.x;
@@ -92,7 +87,7 @@ class HLLCSolver : public RiemannSolver {
 				f.flux = Conserved(rhoR * unR, rhoR * uR * unR + pR * nx, rhoR * vR * unR + pR * ny,
 								   rhoR * wR * unR + pR * nz, (ER + pR) * unR, f.UR.rphi * unR);
 			} else {
-                // Subsonic regions: L* or R*
+				// Subsonic regions: L* or R*
 				if (Sstar >= 0.0) {
 					// L* region
 					Conserved FL(rhoL * unL, rhoL * uL * unL + pL * nx, rhoL * vL * unL + pL * ny, rhoL * wL * unL + pL * nz,
@@ -102,8 +97,7 @@ class HLLCSolver : public RiemannSolver {
 					Conserved UstarL(factor, factor * (uL + (Sstar - unL) * nx), factor * (vL + (Sstar - unL) * ny),
 									 factor * (wL + (Sstar - unL) * nz),
 									 factor * (EL / rhoL + (Sstar - unL) * (Sstar + pL / (rhoL * (SL - unL)))),
-									 f.UL.rphi * (SL - unL) / (SL - Sstar)
-					);
+									 f.UL.rphi * (SL - unL) / (SL - Sstar));
 
 					f.flux = FL + (UstarL - f.UL) * SL;
 				} else {
@@ -115,8 +109,7 @@ class HLLCSolver : public RiemannSolver {
 					Conserved UstarR(factor, factor * (uR + (Sstar - unR) * nx), factor * (vR + (Sstar - unR) * ny),
 									 factor * (wR + (Sstar - unR) * nz),
 									 factor * (ER / rhoR + (Sstar - unR) * (Sstar + pR / (rhoR * (SR - unR)))),
-									 f.UR.rphi * (SR - unR) / (SR - Sstar)
-					);
+									 f.UR.rphi * (SR - unR) / (SR - Sstar));
 
 					f.flux = FR + (UstarR - f.UR) * SR;
 				}

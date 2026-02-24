@@ -1,7 +1,6 @@
 #include "math.hpp"
 #include "mesh.hpp"
 #include "mesh_builder.hpp"
-#include "profiles.hpp"
 #include "solver.hpp"
 #include "vtk.hpp"
 

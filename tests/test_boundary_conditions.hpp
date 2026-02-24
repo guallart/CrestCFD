@@ -5,7 +5,6 @@
 #include "face.hpp"
 #include "mesh.hpp"
 #include "boundary_condition.hpp"
-#include "profiles.hpp"
 #include "helpers.hpp"
 
 #include <cassert>
@@ -80,25 +79,4 @@ void testOutletBC() {
     assertEquals(5.0 * adiabatic.rho, ghost.U.rv, EPSILON, "Velocity Y zero-gradient failed");
     assertEquals(-3.0 * adiabatic.rho, ghost.U.rw, EPSILON, "Velocity Z zero-gradient failed");
     assertEquals(42.0, ghost.U.rphi, EPSILON, "Scalar phi zero-gradient failed");
-}
-
-void testVelocityInletPhiSourceBC() {
-    Cell ghost;
-    ghost.center = Vector(0.0, 0.5, 1.5);
-    Vector velocityIn(10.0, 0.0, 0.0);
-    Face dummyFace(Vector(0,0,0), Vector(1,0,0), Vector(0,1,0));
-    Cell dummyInner;
-
-    auto condition = [](const Vector& pos) -> bool {
-        return pos.x <= 0.0 && std::abs(pos.y - 0.5) < 0.25 && std::abs(pos.z - 1.5) < 0.25;
-    };
-
-    VelocityInletPhiSourceBC bc(velocityIn, condition);
-
-    bc.apply(ghost, dummyInner, dummyFace);
-    assertEquals(100.0, ghost.U.rphi, EPSILON, "Phi source should be active here");
-
-    ghost.center = Vector(0.0, 0.9, 1.5);
-    bc.apply(ghost, dummyInner, dummyFace);
-    assertEquals(0.0, ghost.U.rphi, EPSILON, "Phi source should be inactive here");
 }
