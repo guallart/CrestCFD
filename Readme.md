@@ -11,16 +11,14 @@ The solver implements the Euler equations. The energy equation is specifically w
 The vector of conserved variables is defined as:
 
 
-$$U=(\rho,\rho u,\rho v,\rho w,L)^{T}$$
-
-
+$$U=(\rho,\rho u,\rho v,\rho w,L,\phi)^{T}$$
 
 Where:
 
 * $\rho$ is the density.
 * $\rho u$, $\rho v$, and $\rho w$ represent the unit momentum in the x, y, and z-directions respectively.
 * $E$ is the sum of the internal and kinetic energy , expressed as $E=\rho(e+\frac{1}{2}v^{2})$.
-
+* $\phi$ is a scalar magnitude, by units of mass
 
 ## Key Features
 
