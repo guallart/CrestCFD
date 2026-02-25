@@ -64,7 +64,7 @@ int main() {
 	SimulationConfig config;
 	config.endTime = 3.0;
 	config.outputInterval = 0.1;
-	config.outputDirectory = "./runs/kelvin_helmholtz/outputs/";
+	config.outputDirectory = "./runs/kelvin_helmholtz/";
 	config.outputPrefix = "kelvin_helmholtz";
 	config.logFilename = "magnitudes.csv";
 	config.consoleOutputInterval = 50;

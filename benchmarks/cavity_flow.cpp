@@ -47,7 +47,7 @@ int main() {
 	SimulationConfig config;
 	config.endTime = 3.0;
 	config.outputInterval = 0.1;
-	config.outputDirectory = "./runs/cavity_flow/outputs/";
+	config.outputDirectory = "./runs/cavity_flow/";
 	config.outputPrefix = "cavity_flow";
 	config.logFilename = "magnitudes.csv";
 	config.consoleOutputInterval = 50;
