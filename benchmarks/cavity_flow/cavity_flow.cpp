@@ -14,7 +14,7 @@
 
 int main() {
 	size_t Nx = 50;
-	size_t Ny = 3;
+	size_t Ny = 1;
 	size_t Nz = 50;
 
 	double Lx = 1.0;
@@ -39,7 +39,7 @@ int main() {
 
 	std::vector<BoundaryPatch> boundaryPatches = getBoundaryPatches(bcMap, mesh);
 
-	HLLCSolver riemannSolver;
+	RusanovSolver riemannSolver;
 	NoSource sourceTerm;
 
 	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);

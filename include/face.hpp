@@ -62,14 +62,6 @@ class Face {
 		id = newId;
 	}
 
-	void setCellL(int cellId) {
-		cellL = cellId;
-	}
-
-	void setCellR(int cellId) {
-		cellR = cellId;
-	}
-
 	bool operator==(const Face &other) const {
 		if (vertexIdx.size() != other.vertexIdx.size())
 			return false;

@@ -184,7 +184,8 @@ class MeshBuilder {
 				}
 			}
 		}
-
+		
+#pragma omp parallel for
 		for (Cell &cell : mesh.getCells()) {
 			cell.build(mesh.vertices, mesh.faces);
 		}

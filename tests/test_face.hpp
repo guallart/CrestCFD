@@ -60,21 +60,6 @@ void testFaceEqualityAndHash() {
 	assert(f1 == f2);
 }
 
-void testFaceSetters() {
-	Vector v0(0, 0, 0);
-	Vector v1(1, 0, 0);
-	Vector v2(1, 1, 0);
-	Face face(v0, v1, v2);
-
-	face.setId(42);
-	assert(face.id == 42);
-
-	face.setCellL(100);
-	face.setCellR(200);
-	assert(face.cellL == 100);
-	assert(face.cellR == 200);
-}
-
 void testFaceDegeneracy() {
 	Vector v0(0, 0, 0);
 	Vector v1(0, 0, 0);

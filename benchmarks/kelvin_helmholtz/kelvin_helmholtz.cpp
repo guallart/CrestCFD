@@ -12,9 +12,9 @@
 #include <format>
 
 int main() {
-	size_t Nx = 200;
+	size_t Nx = 100;
 	size_t Ny = 1;
-	size_t Nz = 200;
+	size_t Nz = 100;
 
 	double Lx = 1.0;
 	double Ly = 0.05;
