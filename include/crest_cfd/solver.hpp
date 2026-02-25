@@ -1,17 +1,17 @@
 #pragma once
 
-#include "boundary_condition.hpp"
-#include "cell.hpp"
-#include "conserved.hpp"
-#include "face.hpp"
-#include "mesh.hpp"
-#include "mesh_initializer.hpp"
-#include "primitive.hpp"
-#include "riemann_solver.hpp"
-#include "source_term.hpp"
-#include "vector.hpp"
-#include "simulation_config.hpp"
-#include "vtk.hpp"
+#include "crest_cfd/core/conserved.hpp"
+#include "crest_cfd/core/primitive.hpp"
+#include "crest_cfd/core/vector.hpp"
+#include "crest_cfd/io/vtk.hpp"
+#include "crest_cfd/mesh/cell.hpp"
+#include "crest_cfd/mesh/face.hpp"
+#include "crest_cfd/mesh/mesh.hpp"
+#include "crest_cfd/mesh/mesh_initializer.hpp"
+#include "crest_cfd/physics/boundary_condition.hpp"
+#include "crest_cfd/physics/riemann_solver.hpp"
+#include "crest_cfd/physics/source_term.hpp"
+#include "crest_cfd/simulation_config.hpp"
 
 #include <filesystem>
 #include <format>

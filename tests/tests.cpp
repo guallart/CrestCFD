@@ -1,6 +1,6 @@
+#include "test_boundary_conditions.hpp"
 #include "test_cell.hpp"
 #include "test_face.hpp"
-#include "test_boundary_conditions.hpp"
 #include "test_mesh.hpp"
 #include "test_vector.hpp"
 
@@ -20,6 +20,7 @@ void runSuite(const std::string &name, void (*suite_func)()) {
 		exit(1);
 	}
 }
+
 int main() {
 	runSuite("Vector Basics", testVectorBasics);
 	runSuite("Vector Aritmetic", testVectorArithmetic);

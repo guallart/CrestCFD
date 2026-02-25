@@ -1,12 +1,12 @@
-#include "boundary_condition.hpp"
-#include "config.hpp"
-#include "math.hpp"
-#include "mesh.hpp"
-#include "mesh_builder.hpp"
-#include "riemann_solver.hpp"
-#include "simulation_config.hpp"
-#include "solver.hpp"
-#include "source_term.hpp"
+#include "crest_cfd/config.hpp"
+#include "crest_cfd/core/math.hpp"
+#include "crest_cfd/mesh/mesh.hpp"
+#include "crest_cfd/mesh/mesh_builder.hpp"
+#include "crest_cfd/physics/boundary_condition.hpp"
+#include "crest_cfd/physics/riemann_solver.hpp"
+#include "crest_cfd/physics/source_term.hpp"
+#include "crest_cfd/simulation_config.hpp"
+#include "crest_cfd/solver.hpp"
 
 #include <cassert>
 #include <filesystem>
@@ -64,7 +64,7 @@ int main() {
 	SimulationConfig config;
 	config.endTime = 3.0;
 	config.outputInterval = 0.1;
-	config.outputDirectory = "./benchmarks/kelvin_helmholtz/outputs/";
+	config.outputDirectory = "./runs/kelvin_helmholtz/outputs/";
 	config.outputPrefix = "kelvin_helmholtz";
 	config.logFilename = "magnitudes.csv";
 	config.consoleOutputInterval = 50;

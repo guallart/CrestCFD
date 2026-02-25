@@ -1,8 +1,8 @@
 #pragma once
 
-#include "config.hpp"
-#include "primitive.hpp"
-#include "vector.hpp"
+#include "crest_cfd/config.hpp"
+#include "crest_cfd/core/primitive.hpp"
+#include "crest_cfd/core/vector.hpp"
 
 #include <cmath>
 #include <iostream>

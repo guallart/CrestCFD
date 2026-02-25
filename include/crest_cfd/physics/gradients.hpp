@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vector.hpp"
+#include "crest_cfd/core/vector.hpp"
 
 struct Gradients {
 	Vector rho, u, v, w, p, rphi;

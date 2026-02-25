@@ -1,6 +1,6 @@
 #pragma once
 
-#include "config.hpp"
+#include "crest_cfd/config.hpp"
 
 #include <cmath>
 #include <stdexcept>

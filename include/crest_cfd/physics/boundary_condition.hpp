@@ -1,8 +1,8 @@
 #pragma once
 
-#include "cell.hpp"
-#include "face.hpp"
-#include "mesh.hpp"
+#include "crest_cfd/mesh/cell.hpp"
+#include "crest_cfd/mesh/face.hpp"
+#include "crest_cfd/mesh/mesh.hpp"
 
 #include <functional>
 #include <limits>

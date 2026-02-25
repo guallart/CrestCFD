@@ -1,14 +1,14 @@
 #pragma once
 
-#include "conserved.hpp"
-#include "face.hpp"
-#include "gradients.hpp"
-#include "vector.hpp"
+#include "crest_cfd/core/conserved.hpp"
+#include "crest_cfd/core/vector.hpp"
+#include "crest_cfd/mesh/face.hpp"
+#include "crest_cfd/physics/gradients.hpp"
 
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <vector>
-#include <limits>
 
 /*
 		 z
@@ -77,7 +77,7 @@ class Cell {
 		double maxY = std::numeric_limits<double>::lowest();
 		double minZ = std::numeric_limits<double>::max();
 		double maxZ = std::numeric_limits<double>::lowest();
-		
+
 		for (size_t vIdx : verticesIdx) {
 			const Vector &v = vertices[vIdx];
 			minX = std::min(minX, v.x);
@@ -142,4 +142,4 @@ template <> struct hash<Cell> {
 		return f.id;
 	}
 };
-}
+} // namespace std

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "face.hpp"
-#include "math.hpp"
-#include "mesh.hpp"
-#include "vector.hpp"
+#include "crest_cfd/core/math.hpp"
+#include "crest_cfd/core/vector.hpp"
+#include "crest_cfd/mesh/face.hpp"
+#include "crest_cfd/mesh/mesh.hpp"
 
 #include <cassert>
 #include <limits>
@@ -184,7 +184,7 @@ class MeshBuilder {
 				}
 			}
 		}
-		
+
 #pragma omp parallel for
 		for (Cell &cell : mesh.getCells()) {
 			cell.build(mesh.vertices, mesh.faces);

@@ -1,10 +1,10 @@
 #pragma once
 
-#include "cell.hpp"
-#include "config.hpp"
-#include "face.hpp"
-#include "terrain.hpp"
-#include "vector.hpp"
+#include "crest_cfd/config.hpp"
+#include "crest_cfd/core/vector.hpp"
+#include "crest_cfd/mesh/cell.hpp"
+#include "crest_cfd/mesh/face.hpp"
+#include "crest_cfd/mesh/terrain.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -85,8 +85,8 @@ class Mesh {
 				std::cerr << "\n========================================\n";
 				std::cerr << "FATAL: Explosion (NaN or Inf) detected!\n";
 				std::cerr << "Cell ID: " << cell.id << " at " << cell.center << "\n";
-				std::cerr << "State: rho=" << cell.U.rho << ", ru=" << cell.U.ru << ", rv=" << cell.U.rv
-						  << ", rw=" << cell.U.rw << ", E=" << cell.U.E << ", rphi=" << cell.U.rphi << "\n";
+				std::cerr << "State: rho=" << cell.U.rho << ", ru=" << cell.U.ru << ", rv=" << cell.U.rv << ", rw=" << cell.U.rw
+						  << ", E=" << cell.U.E << ", rphi=" << cell.U.rphi << "\n";
 				std::cerr << "========================================\n";
 
 				return true;

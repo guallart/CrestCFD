@@ -1,6 +1,7 @@
 #pragma once
 
-#include "vector.hpp"
+#include "crest_cfd/core/vector.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <fstream>

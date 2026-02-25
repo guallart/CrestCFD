@@ -1,8 +1,8 @@
 #pragma once
 
-#include "face.hpp"
+#include "crest_cfd/mesh/face.hpp"
+#include "crest_cfd/core/vector.hpp"
 #include "helpers.hpp"
-#include "vector.hpp"
 
 #include <cassert>
 

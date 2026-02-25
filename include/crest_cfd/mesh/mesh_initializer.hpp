@@ -1,9 +1,9 @@
 #pragma once
 
-#include "cell.hpp"
-#include "config.hpp"
-#include "conserved.hpp"
-#include "mesh.hpp"
+#include "crest_cfd/config.hpp"
+#include "crest_cfd/core/conserved.hpp"
+#include "crest_cfd/mesh/cell.hpp"
+#include "crest_cfd/mesh/mesh.hpp"
 
 #include <functional>
 
@@ -33,7 +33,7 @@ class AdiabaticVelocityInit : public MeshInitializer {
 
 	void initialize(Mesh &mesh) const override {
 		for (Cell &cell : mesh.getCells()) {
-            cell.U.setToAdiabaticEq(cell.center.z);
+			cell.U.setToAdiabaticEq(cell.center.z);
 			cell.U.setVelocity(velocityFn(cell.center));
 		}
 	}
@@ -45,10 +45,10 @@ class GeneralInitializer : public MeshInitializer {
 
   public:
 	GeneralInitializer(const std::function<Conserved(const Vector &)> &fn) : conservedFn(fn) {}
-    
+
 	void initialize(Mesh &mesh) const override {
 		for (Cell &cell : mesh.getCells()) {
-            cell.U = conservedFn(cell.center);
+			cell.U = conservedFn(cell.center);
 		}
 	}
 };

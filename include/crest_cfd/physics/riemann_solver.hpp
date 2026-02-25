@@ -1,6 +1,6 @@
 #pragma once
 
-#include "mesh.hpp"
+#include "crest_cfd/mesh/mesh.hpp"
 
 struct RusanovSolver {
   public:
@@ -81,11 +81,11 @@ class HLLCSolver {
 			double Sstar = (pR - pL + rhouL * unL - rhouR * unR) / (rhouL - rhouR);
 
 			if (SL >= 0.0) {
-				f.flux = Conserved(rhoL * unL, rhoL * uL * unL + pL * nx, rhoL * vL * unL + pL * ny,
-								   rhoL * wL * unL + pL * nz, (EL + pL) * unL, f.UL.rphi * unL);
+				f.flux = Conserved(rhoL * unL, rhoL * uL * unL + pL * nx, rhoL * vL * unL + pL * ny, rhoL * wL * unL + pL * nz,
+								   (EL + pL) * unL, f.UL.rphi * unL);
 			} else if (SR <= 0.0) {
-				f.flux = Conserved(rhoR * unR, rhoR * uR * unR + pR * nx, rhoR * vR * unR + pR * ny,
-								   rhoR * wR * unR + pR * nz, (ER + pR) * unR, f.UR.rphi * unR);
+				f.flux = Conserved(rhoR * unR, rhoR * uR * unR + pR * nx, rhoR * vR * unR + pR * ny, rhoR * wR * unR + pR * nz,
+								   (ER + pR) * unR, f.UR.rphi * unR);
 			} else {
 				// Subsonic regions: L* or R*
 				if (Sstar >= 0.0) {

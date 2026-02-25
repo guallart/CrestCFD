@@ -1,17 +1,17 @@
 #pragma once
 
+#include "crest_cfd/core/math.hpp"
+#include "crest_cfd/core/vector.hpp"
+#include "crest_cfd/mesh/mesh.hpp"
+#include "crest_cfd/mesh/mesh_builder.hpp"
 #include "helpers.hpp"
-#include "math.hpp"
-#include "mesh.hpp"
-#include "mesh_builder.hpp"
-#include "vector.hpp"
 
 #include <cassert>
 
 void assertCoplanar(const Vector &A, const Vector &B, const Vector &C, const Vector &D) {
 	Vector AB = A - B;
 	Vector AC = A - C;
-	Vector AD = A - D; 
+	Vector AD = A - D;
 	double volume = AB.cross(AC).dot(AD);
 	assertEquals(0.0, volume, EPSILON, "Vectors are not coplanar");
 }
@@ -41,22 +41,22 @@ void testMeshConnectivity() {
 		assert(cell.facesIdx.size() == 6 && "Each cell should have 6 faces in a regular mesh.");
 		assertEquals(1.0, cell.volumeInv, EPSILON, "Each cell should have a volumeInv of 1.0 in a regular mesh");
 		assertEquals(1.0, cell.volume, EPSILON, "Each cell should have a volume of 1.0 in a regular mesh");
-				
-		for (size_t fIdx : cell.facesIdx) {			
+
+		for (size_t fIdx : cell.facesIdx) {
 			const Face &face = mesh.faces[fIdx];
 			assert(fIdx < faceCount && "Face index should be valid");
 			assert(face.cellL < totalCellCount && "Face cellL should be valid");
 			assert(face.cellR < totalCellCount && "Face cellR should be valid");
-			assert((face.cellL != Vector::ID_NONE && face.cellR != Vector::ID_NONE ) && "Face should reference two valid cells");
+			assert((face.cellL != Vector::ID_NONE && face.cellR != Vector::ID_NONE) && "Face should reference two valid cells");
 			assert((face.cellL == cell.id || face.cellR == cell.id) && "Face should reference the current cell");
-			
+
 			double dist = (face.center - cell.center).norm();
 			// assuming regular mesh with unit spacing
 			assertEquals(0.5, dist, EPSILON, "The distance between face and cell center should be 0.5");
 			assertEquals(1.0, face.area, EPSILON, "Each face should have an area of 1.0 in a regular mesh");
 			assertEquals(1.0, face.areaInv, EPSILON, "Each face should have an inverse of the area of 1.0 in a regular mesh");
 		}
-		
+
 		for (size_t vIdx : cell.verticesIdx) {
 			const Vector &vertex = mesh.vertices[vIdx];
 			double dist = (vertex - cell.center).norm();
@@ -77,8 +77,7 @@ void testMeshConnectivity() {
 			const Face &face = mesh.faces[fIdx];
 			assert(face.cellL < totalCellCount && "Face cellL should be valid");
 			assert(face.cellR < totalCellCount && "Face cellR should be valid");
-			assert((face.cellL == ghost.id || face.cellR == ghost.id) &&
-				   "Face should reference the current ghost cell");
+			assert((face.cellL == ghost.id || face.cellR == ghost.id) && "Face should reference the current ghost cell");
 
 			double dist = (face.center - ghost.center).norm();
 			// assuming regular mesh with unit spacing
@@ -120,8 +119,7 @@ void testMeshVolume() {
 		calculatedVolume += cell.volume;
 	}
 
-	assertEquals(expectedTotalVolume, calculatedVolume, EPSILON,
-				 "Total volume of the mesh should match expected value");
+	assertEquals(expectedTotalVolume, calculatedVolume, EPSILON, "Total volume of the mesh should match expected value");
 }
 
 void testMeshIrregularLayers() {

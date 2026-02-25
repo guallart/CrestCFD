@@ -1,38 +1,35 @@
-MODE ?= release
-
-MKDIR := mkdir -p bin
+PROJECT_NAME := crest_cfd
+MODE         ?= release
 
 CXX      := g++
 CXXFLAGS := -std=c++20 -Wall -Wextra -march=native -Wpedantic -fopenmp
-CPPFLAGS := -Iinclude -Isource
+CPPFLAGS := -Iinclude -Isrc
 LDFLAGS  := -fopenmp
 
 ifeq ($(MODE), release)
-	CXXFLAGS += -O3 -DNDEBUG
+    CXXFLAGS += -O3 -DNDEBUG
 else
-	CXXFLAGS += -g -O0
+    CXXFLAGS += -g -O0
 endif
 
-SRC      := source/main.cpp
-HEADERS  := $(wildcard include/*.hpp source/*.hpp)
-BIN      := bin/climate_flow_solver
+BUILD_DIR := build
+RUNS_DIR  := runs
+SRC_DIR   := src
+INC_DIR   := include
+BENCH_DIR := benchmarks
+TEST_DIR  := tests
 
-TEST_SRC := tests/tests.cpp
-TEST_BIN := bin/tests
+SRC      := $(SRC_DIR)/main.cpp
+HEADERS  := $(shell find $(INC_DIR) $(SRC_DIR) -type f -name '*.hpp')
+BIN      := $(BUILD_DIR)/$(PROJECT_NAME)
 
-STATIC_FLOW_SRC := benchmarks/static_flow/static_flow.cpp
-STATIC_FLOW_BIN := benchmarks/static_flow/bin/static_flow
+TEST_SRC := $(TEST_DIR)/tests.cpp
+TEST_BIN := $(BUILD_DIR)/tests
 
-COLLIDING_JETS_SRC := benchmarks/colliding_jets/colliding_jets.cpp
-COLLIDING_JETS_BIN := benchmarks/colliding_jets/bin/colliding_jets
+CAVITY_FLOW_BIN      := $(BUILD_DIR)/cavity_flow
+KELVIN_HELMHOLTZ_BIN := $(BUILD_DIR)/kelvin_helmholtz
 
-CAVITY_FLOW_SRC := benchmarks/cavity_flow/cavity_flow.cpp
-CAVITY_FLOW_BIN := benchmarks/cavity_flow/bin/cavity_flow
-
-KELVIN_HELMHOLTZ_SRC := benchmarks/kelvin_helmholtz/kelvin_helmholtz.cpp
-KELVIN_HELMHOLTZ_BIN := benchmarks/kelvin_helmholtz/bin/kelvin_helmholtz
-
-.PHONY: all run clean test static_flow colliding_jets cavity_flow kelvin_helmholtz
+.PHONY: all run clean test cavity_flow kelvin_helmholtz
 
 all: $(BIN)
 
@@ -43,39 +40,35 @@ test: $(TEST_BIN)
 	./$(TEST_BIN)
 
 clean:
-	@rm -rf bin/*
-	@rm -rf outputs/*
-	@rm -rf benchmarks/static_flow/outputs/*
-	@rm -rf benchmarks/static_flow/bin/*
-	@rm -rf benchmarks/colliding_jets/bin/*
-	@rm -rf benchmarks/colliding_jets/outputs/*
-	@rm -rf benchmarks/cavity_flow/bin/*
-	@rm -rf benchmarks/cavity_flow/outputs/*
-	@rm -rf benchmarks/kelvin_helmholtz/bin/*
-	@rm -rf benchmarks/kelvin_helmholtz/outputs/*
+	@rm -rf $(BUILD_DIR)
+	@rm -rf $(RUNS_DIR)
 
-cavity_flow: $(CAVITY_FLOW_SRC) $(HEADERS)
-	@mkdir -p benchmarks/cavity_flow/bin
-	@mkdir -p benchmarks/cavity_flow/outputs
-	@rm -rf benchmarks/cavity_flow/bin/*
-	@rm -rf benchmarks/cavity_flow/outputs/*
-	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(CAVITY_FLOW_SRC) -o $(CAVITY_FLOW_BIN) $(LDFLAGS)
+cavity_flow: $(CAVITY_FLOW_BIN)
+	@mkdir -p $(RUNS_DIR)/cavity_flow
 	./$(CAVITY_FLOW_BIN)
 
-kelvin_helmholtz: $(KELVIN_HELMHOLTZ_SRC) $(HEADERS)
-	@mkdir -p benchmarks/kelvin_helmholtz/bin
-	@mkdir -p benchmarks/kelvin_helmholtz/outputs
-	@rm -rf benchmarks/kelvin_helmholtz/bin/*
-	@rm -rf benchmarks/kelvin_helmholtz/outputs/*
-	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(KELVIN_HELMHOLTZ_SRC) -o $(KELVIN_HELMHOLTZ_BIN) $(LDFLAGS)
+kelvin_helmholtz: $(KELVIN_HELMHOLTZ_BIN)
+	@mkdir -p $(RUNS_DIR)/kelvin_helmholtz
 	./$(KELVIN_HELMHOLTZ_BIN)
 
-$(BIN): $(SRC) $(HEADERS)
-	@$(MKDIR)
+static_flow: $(STATIC_FLOW_BIN)
+	@mkdir -p $(RUNS_DIR)/static_flow
+	./$(STATIC_FLOW_BIN)
+
+colliding_jets: $(COLLIDING_JETS_BIN)
+	@mkdir -p $(RUNS_DIR)/colliding_jets
+	./$(COLLIDING_JETS_BIN)
+
+$(BUILD_DIR)/%: $(BENCH_DIR)/%.cpp $(HEADERS)
+	@mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< -o $@ $(LDFLAGS)
 
-$(TEST_BIN): CXXFLAGS := $(filter-out -O3 -DNDEBUG, $(CXXFLAGS)) -g -O0
+$(BIN): $(SRC) $(HEADERS)
+	@mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< -o $@ $(LDFLAGS)
 
+$(TEST_BIN): CPPFLAGS += -Itests
+$(TEST_BIN): CXXFLAGS := $(filter-out -O3 -DNDEBUG, $(CXXFLAGS)) -g -O0
 $(TEST_BIN): $(TEST_SRC) $(HEADERS)
-	@$(MKDIR)
+	@mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< -o $@ $(LDFLAGS)

@@ -1,12 +1,12 @@
 #pragma once
 
-#include "cell.hpp"
-#include "config.hpp"
-#include "face.hpp"
+#include "crest_cfd/mesh/cell.hpp"
+#include "crest_cfd/config.hpp"
+#include "crest_cfd/mesh/face.hpp"
+#include "crest_cfd/mesh/mesh.hpp"
+#include "crest_cfd/mesh/mesh_builder.hpp"
+#include "crest_cfd/core/vector.hpp"
 #include "helpers.hpp"
-#include "vector.hpp"
-#include "mesh.hpp"
-#include "mesh_builder.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -134,16 +134,16 @@ void testCellGhostGeneration() {
 }
 
 void testCellVolumeComputation() {
-    size_t Nx = 1, Ny = 1;
-    double Lx = 1.0, Ly = 1.0;
-    std::vector<double> heights = {1.0, 0.0};
+	size_t Nx = 1, Ny = 1;
+	double Lx = 1.0, Ly = 1.0;
+	std::vector<double> heights = {1.0, 0.0};
 
-    Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
+	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Lx, Ly, heights);
 
-    if (mesh.cellCount != 1) {
-        throw std::runtime_error("Expected exactly one interior cell for 1x1x1 mesh");
-    }
+	if (mesh.cellCount != 1) {
+		throw std::runtime_error("Expected exactly one interior cell for 1x1x1 mesh");
+	}
 
-    const Cell &c = mesh.getCells()[0];
-    assertEquals(1.0, c.volume, EPSILON, "Single cell volume should be 1.0");
+	const Cell &c = mesh.getCells()[0];
+	assertEquals(1.0, c.volume, EPSILON, "Single cell volume should be 1.0");
 }

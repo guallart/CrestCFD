@@ -23,13 +23,13 @@ class Vector {
 	}
 
 	void rotateZ(double angleRadians) {
-        double c = std::cos(angleRadians);
-        double s = std::sin(angleRadians);
-        
-        double xOld = x;
-        x = xOld * c - y * s;
-        y = xOld * s + y * c;
-    }
+		double c = std::cos(angleRadians);
+		double s = std::sin(angleRadians);
+
+		double xOld = x;
+		x = xOld * c - y * s;
+		y = xOld * s + y * c;
+	}
 
 	friend Vector operator+(Vector lhs, const Vector &rhs) {
 		lhs += rhs;
@@ -136,4 +136,4 @@ template <> struct hash<Vector> {
 		return h1 ^ (h2 << 1) ^ (h3 << 2);
 	}
 };
-}
+} // namespace std
