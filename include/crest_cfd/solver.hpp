@@ -13,10 +13,12 @@
 #include "crest_cfd/physics/source_term.hpp"
 #include "crest_cfd/simulation_config.hpp"
 
+#include <chrono>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <functional>
+#include <iomanip>
 #include <iostream>
 #include <memory>
 
@@ -303,21 +305,30 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 		double totalYMom = 0.0;
 		double totalZMom = 0.0;
 		double totalEnergy = 0.0;
-		double totalPhi = 0.0;
+		double totalKinetic = 0.0;
+
 		const auto &cells = mesh.getCells();
 
-#pragma omp parallel for reduction(+ : totalMass, totalYMom, totalZMom, totalEnergy, totalPhi)
+#pragma omp parallel for reduction(+ : totalMass, totalXMom, totalYMom, totalZMom, totalEnergy, totalKinetic)
 		for (size_t i = 0; i < cells.size(); ++i) {
-			totalMass += cells[i].U.rho * cells[i].volume;
-			totalXMom += cells[i].U.ru;
-			totalYMom += cells[i].U.rv;
-			totalZMom += cells[i].U.rw;
-			totalEnergy += cells[i].U.E;
-			totalPhi += cells[i].U.rphi * cells[i].U.rho;
+			const double vol = cells[i].volume;
+			const auto &U = cells[i].U;
+
+			totalMass += U.rho * vol;
+			totalXMom += U.ru * vol;
+			totalYMom += U.rv * vol;
+			totalZMom += U.rw * vol;
+			totalEnergy += U.E * vol;
+
+			double ke_density = 0.5 * (U.ru * U.ru + U.rv * U.rv + U.rw * U.rw) / U.rho;
+			totalKinetic += ke_density * vol;
 		}
 
-		return Conserved(totalMass, totalXMom, totalYMom, totalZMom, totalEnergy, totalPhi);
+		return Conserved(totalMass, totalXMom, totalYMom, totalZMom, totalEnergy, totalKinetic);
 	}
+
+#include <chrono>
+#include <iomanip>
 
 	void run(const SimulationConfig &config) {
 		std::filesystem::create_directories(config.outputDirectory);
@@ -337,6 +348,17 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 		size_t iterCount = 0;
 		size_t fileCount = 0;
 
+		auto formatTime = [](double totalSeconds) -> std::string {
+			if (totalSeconds < 0)
+				return "00:00:00";
+			int h = static_cast<int>(totalSeconds) / 3600;
+			int m = (static_cast<int>(totalSeconds) % 3600) / 60;
+			int s = static_cast<int>(totalSeconds) % 60;
+			return std::format("{:02d}:{:02d}:{:02d}", h, m, s);
+		};
+
+		auto startTime = std::chrono::steady_clock::now();
+
 		std::cout << "Starting simulation: " << config.outputPrefix << "\n";
 
 		while (time < config.endTime) {
@@ -355,17 +377,30 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 			}
 
 			if (isOutputStep || iterCount % config.consoleOutputInterval == 0) {
-				std::cout << std::format("Iter: {:>5}    Time: {:.4f}    dt: {:8.4e}    {}\n", iterCount, time, dt,
-										 isOutputStep ? "[OUTPUT SAVED]" : "");
+				auto currentTime = std::chrono::steady_clock::now();
+				std::chrono::duration<double> elapsed = currentTime - startTime;
+				double elapsedSec = elapsed.count();
+
+				double progress = time / config.endTime;
+				std::string etcStr = "--:--:--";
+
+				if (progress > 0.001) {
+					double totalEstimatedSec = elapsedSec / progress;
+					etcStr = formatTime(totalEstimatedSec - elapsedSec);
+				}
+
+				std::cout << std::format("Iter: {:>6} | Time: {:.4f} | dt: {:8.4e} | Elapsed: {} | ETC: {}\n", iterCount, time,
+										 dt, formatTime(elapsedSec), etcStr);
 			}
 
 			if (iterCount % config.nanCheckInterval == 0 && mesh.checkNans()) {
-				std::cerr << "\n[CRITICAL] Simulation diverged (NaNs detected) at iteration " << iterCount << "!\n";
+				std::cerr << "\n[CRITICAL] Simulation diverged at iteration " << iterCount << "\n";
 				break;
 			}
 
 			double timeToNextOutput = nextOutputTime - time;
 			dt = updateStep(timeToNextOutput);
+			time += dt;
 			iterCount++;
 		}
 

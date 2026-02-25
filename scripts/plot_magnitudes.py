@@ -13,7 +13,7 @@ def plot_simulation_data(csv_filepath, magnitude="energy"):
     df.columns = df.columns.str.strip()
 
     if "energy" in df.columns and "time" in df.columns:
-        df["energy_dissipation"] = np.gradient(df["energy"], df["time"])
+        df["energy_dissipation"] = -np.gradient(df["energy"], df["time"])
     else:
         print('Warning: "energy" or "time" column missing. Cannot calculate energy dissipation.')
 
@@ -34,6 +34,7 @@ def plot_simulation_data(csv_filepath, magnitude="energy"):
 
 if __name__ == "__main__":
     FILE_PATH = "../runs/taylor_green/magnitudes.csv" 
-    MAGNITUDE_TO_PLOT = "mass" 
+    MAGNITUDE_TO_PLOT = "energy_dissipation" 
+    # MAGNITUDE_TO_PLOT = "energy" 
     
     plot_simulation_data(FILE_PATH, MAGNITUDE_TO_PLOT)
