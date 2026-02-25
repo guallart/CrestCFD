@@ -14,7 +14,7 @@
 
 int main() {
 	size_t Nx = 50;
-	size_t Ny = 1;
+	size_t Ny = 3;
 	size_t Nz = 50;
 
 	double Lx = 1.0;
@@ -29,12 +29,14 @@ int main() {
 	auto velocityFn = [](const Vector &) -> Vector { return Vector(1.0, 0.0, 0.0); };
 
 	std::unordered_map<FaceType, AnyBC> bcMap;
-	bcMap[FaceType::Top] = VelocityInletBC(velocityFn);
-	bcMap[FaceType::Bottom] = SlipWallBC();
-	bcMap[FaceType::West] = SlipWallBC();
-	bcMap[FaceType::East] = SlipWallBC();
-	bcMap[FaceType::North] = SlipWallBC();
-	bcMap[FaceType::South] = SlipWallBC();
+
+	bcMap[FaceType::Top] = MovingWallBC(velocityFn);
+	bcMap[FaceType::Bottom] = NoSlipWallBC();
+	bcMap[FaceType::West] = NoSlipWallBC();
+	bcMap[FaceType::East] = NoSlipWallBC();
+	bcMap[FaceType::North] = PeriodicBC(mesh, Vector(0.0, -Ly, 0.0));
+	bcMap[FaceType::South] = PeriodicBC(mesh, Vector(0.0, Ly, 0.0));
+
 	std::vector<BoundaryPatch> boundaryPatches = getBoundaryPatches(bcMap, mesh);
 
 	HLLCSolver riemannSolver;

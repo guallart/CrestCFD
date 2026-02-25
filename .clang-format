@@ -5,4 +5,4 @@ UseTab: Always
 IndentWidth: 4
 TabWidth: 4
 AllowShortFunctionsOnASingleLine: Empty
-ColumnLimit: 125
+ColumnLimit: 130

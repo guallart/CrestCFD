@@ -141,8 +141,52 @@ class PeriodicBC {
 	}
 };
 
-using AnyBC =
-	std::variant<SlipWallBC, UniformVelocityInletBC, OutletBC, PeriodicBC, VelocityInletBC, VelocityInletPhiSourceBC>;
+class MovingWallBC {
+  private:
+	std::function<Vector(const Vector &)> velocityFn;
+
+  public:
+	MovingWallBC(std::function<Vector(const Vector &)> fn) : velocityFn(fn) {}
+
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &boundaryFace) const {
+		Vector vInner = Vector(innerCell.U.ru, innerCell.U.rv, innerCell.U.rw) / innerCell.U.rho;
+		Vector vWall = velocityFn(boundaryFace.center);
+
+		Vector vGhost = 2.0 * vWall - vInner;
+
+		ghostCell.U.rho = innerCell.U.rho;
+		ghostCell.U.ru = innerCell.U.rho * vGhost.x;
+		ghostCell.U.rv = innerCell.U.rho * vGhost.y;
+		ghostCell.U.rw = innerCell.U.rho * vGhost.z;
+		ghostCell.U.rphi = innerCell.U.rphi;
+
+		double pInner = innerCell.U.getPressure();
+		double dz = ghostCell.center.z - innerCell.center.z;
+		double pGhost = pInner - innerCell.U.rho * GRAVITY * dz;
+
+		ghostCell.U.E = ghostCell.U.getEnergy(pGhost);
+	}
+};
+
+class NoSlipWallBC {
+  public:
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const {
+		ghostCell.U.rho = innerCell.U.rho;
+		ghostCell.U.ru = -innerCell.U.ru;
+		ghostCell.U.rv = -innerCell.U.rv;
+		ghostCell.U.rw = -innerCell.U.rw;
+		ghostCell.U.rphi = innerCell.U.rphi;
+
+		double pInner = innerCell.U.getPressure();
+		double dz = ghostCell.center.z - innerCell.center.z;
+		double pGhost = pInner - innerCell.U.rho * GRAVITY * dz;
+
+		ghostCell.U.E = ghostCell.U.getEnergy(pGhost);
+	}
+};
+
+using AnyBC = std::variant<SlipWallBC, UniformVelocityInletBC, OutletBC, PeriodicBC, VelocityInletBC, VelocityInletPhiSourceBC,
+						   NoSlipWallBC, MovingWallBC>;
 
 struct BoundaryPatch {
 	std::string name;
@@ -188,14 +232,11 @@ std::vector<BoundaryPatch> getBoundaryPatches(std::unordered_map<FaceType, AnyBC
 
 	std::vector<BoundaryPatch> patches;
 	patches.emplace_back(BoundaryPatch{.name = "Top", .ghostCellIds = std::move(topFaces), .bc = bcMap[FaceType::Top]});
-	patches.emplace_back(
-		BoundaryPatch{.name = "Bottom", .ghostCellIds = std::move(bottomFaces), .bc = bcMap[FaceType::Bottom]});
+	patches.emplace_back(BoundaryPatch{.name = "Bottom", .ghostCellIds = std::move(bottomFaces), .bc = bcMap[FaceType::Bottom]});
 	patches.emplace_back(BoundaryPatch{.name = "West", .ghostCellIds = std::move(westFaces), .bc = bcMap[FaceType::West]});
 	patches.emplace_back(BoundaryPatch{.name = "East", .ghostCellIds = std::move(eastFaces), .bc = bcMap[FaceType::East]});
-	patches.emplace_back(
-		BoundaryPatch{.name = "North", .ghostCellIds = std::move(northFaces), .bc = bcMap[FaceType::North]});
-	patches.emplace_back(
-		BoundaryPatch{.name = "South", .ghostCellIds = std::move(southFaces), .bc = bcMap[FaceType::South]});
+	patches.emplace_back(BoundaryPatch{.name = "North", .ghostCellIds = std::move(northFaces), .bc = bcMap[FaceType::North]});
+	patches.emplace_back(BoundaryPatch{.name = "South", .ghostCellIds = std::move(southFaces), .bc = bcMap[FaceType::South]});
 
 	return patches;
 }
