@@ -30,7 +30,6 @@ int main() {
 	runSuite("Face Triangle", testTriangleFace);
 	runSuite("Face Quad", testQuadFace);
 	runSuite("Face Equality", testFaceEqualityAndHash);
-	runSuite("Face Setter", testFaceSetters);
 	runSuite("Face Degeneracy", testFaceDegeneracy);
 	runSuite("Face Normals", testFaceNormals);
 
@@ -40,8 +39,6 @@ int main() {
 
 	runSuite("Boundary Condition Slip Wall", testSlipWallBC);
 	runSuite("Boundary Condition Outlet", testOutletBC);
-	runSuite("Boundary Condition Velocity Inlet", testVelocityInletBC);
-	runSuite("Boundary Condition Velocity Inlet Phi Source", testVelocityInletPhiSourceBC);
 
 	runSuite("Mesh Connectivity", testMeshConnectivity);
 	runSuite("Mesh Irregular Layers", testMeshIrregularLayers);

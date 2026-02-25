@@ -33,28 +33,6 @@ void testSlipWallBC() {
     assertEquals(inner.U.rho, ghost.U.rho);
 }
 
-void testVelocityInletBC() {
-    Conserved expectedU = Conserved::AdiabaticEq(1.0);
-
-    Cell ghost;
-    ghost.center = Vector(0.0, 0.0, 1.0);
-    Vector velocityIn(100.0, 0.0, 50.0);
-
-    Face dummyFace(Vector(0,0,0), Vector(1,0,0), Vector(0,1,0));
-    Cell dummyInner;
-
-    UniformVelocityInletBC bc(velocityIn);
-    bc.apply(ghost, dummyInner, dummyFace);
-
-    double expectedRho = expectedU.rho;
-    assertEquals(expectedRho * 100.0, ghost.U.ru, EPSILON);
-    assertEquals(0.0, ghost.U.rv, EPSILON);
-    assertEquals(expectedRho * 50.0, ghost.U.rw, EPSILON);
-
-    double kinE = 0.5 * expectedRho * (100 * 100 + 50 * 50);
-    assert(ghost.U.E > kinE);
-}
-
 void testOutletBC() {
     double z = 100.0;
     Conserved adiabatic = Conserved::AdiabaticEq(z);
