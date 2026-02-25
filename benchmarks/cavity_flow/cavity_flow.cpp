@@ -1,43 +1,46 @@
+#include "boundary_condition.hpp"
 #include "config.hpp"
 #include "math.hpp"
 #include "mesh.hpp"
 #include "mesh_builder.hpp"
+#include "riemann_solver.hpp"
 #include "solver.hpp"
+#include "source_term.hpp"
 #include "vtk.hpp"
 
 #include <cassert>
 #include <format>
+#include <unordered_map>
 
 int main() {
 	size_t Nx = 50;
-	size_t Ny = 10;
+	size_t Ny = 1;
 	size_t Nz = 50;
 
-	double Lx = 100.0;
-	double Ly = 20.0;
-	double Lz = 100.0;
+	double Lx = 1.0;
+	double Ly = 0.02;
+	double Lz = 1.0;
 
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Nz, Lx, Ly, Lz);
 
-	auto initializer = [](const Vector &) -> Conserved {
-		return Conserved(1.0, 0.0, 0.0, 0.0, 100000.0 / (GAMMA - 1.0), 0.0);
-	};
+	auto initFn = [](const Vector &) -> Conserved { return Conserved(1.0, 0.0, 0.0, 0.0, 100.0 / (GAMMA - 1.0), 0.0); };
+	initializeMesh(initFn, mesh);
 
-	Vector velInit(0.0, 0.0, 0.0);
-	Vector velUpper(1.0, 0.0, 0.0);
+	auto velocityFn = [](const Vector &) -> Vector { return Vector(1.0, 0.0, 0.0); };
 
-	Solver solver(mesh);
-	solver.meshInitializer = std::make_unique<GeneralInitializer>(initializer);
-	solver.sourceTerm = std::make_unique<NoSource>();
+	std::unordered_map<FaceType, AnyBC> bcMap;
+	bcMap[FaceType::Top] = VelocityInletBC(velocityFn);
+	bcMap[FaceType::Bottom] = SlipWallBC();
+	bcMap[FaceType::West] = SlipWallBC();
+	bcMap[FaceType::East] = SlipWallBC();
+	bcMap[FaceType::North] = SlipWallBC();
+	bcMap[FaceType::South] = SlipWallBC();
+	std::vector<BoundaryPatch> boundaryPatches = getBoundaryPatches(bcMap, mesh);
 
-	solver.topBC = std::make_unique<VelocityInletBC>(velUpper);
-	solver.bottomBC = std::make_unique<SlipWallBC>();
-	solver.westBC = std::make_unique<SlipWallBC>();
-	solver.eastBC = std::make_unique<SlipWallBC>();
-	solver.northBC = std::make_unique<SlipWallBC>();
-	solver.southBC = std::make_unique<SlipWallBC>();
-	
-	solver.build();
+	HLLCSolver riemannSolver;
+	NoSource sourceTerm;
+
+	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
 
 	double outputInterval = 0.02;
 	double nextOutputTime = 0.0;
@@ -46,14 +49,18 @@ int main() {
 	size_t iterCount = 0;
 
 	while (!mesh.checkNans()) {
+		bool fileSaved = false;
 		if (solver.time >= nextOutputTime) {
 			auto fileName = std::format("./benchmarks/cavity_flow/outputs/cavity_flow_{:03}.vtk", fileCount++);
 			saveToVtk(mesh, fileName);
 			nextOutputTime += outputInterval;
+			fileSaved = true;
 		}
 
 		double dt = solver.updateStep();
-		std::cout << std::format("Iter: {}    Time: {:.4f}    dt: {:8.4e}\n", iterCount++, solver.time, dt);
+
+		std::cout << std::format("Iter: {}    Time: {:.4f}    dt: {:8.4e}    {}\n", iterCount++, solver.time, dt,
+								 fileSaved ? "Output saved" : "");
 	}
 
 	return 0;

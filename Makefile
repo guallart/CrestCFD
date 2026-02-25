@@ -54,22 +54,6 @@ clean:
 	@rm -rf benchmarks/kelvin_helmholtz/bin/*
 	@rm -rf benchmarks/kelvin_helmholtz/outputs/*
 
-static_flow: $(STATIC_FLOW_SRC) $(HEADERS)
-	@mkdir -p benchmarks/static_flow/bin
-	@mkdir -p benchmarks/static_flow/outputs
-	@rm -rf benchmarks/static_flow/outputs/*
-	@rm -rf benchmarks/static_flow/bin/*
-	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(STATIC_FLOW_SRC) -o $(STATIC_FLOW_BIN) $(LDFLAGS)
-	./$(STATIC_FLOW_BIN)
-
-colliding_jets: $(COLLIDING_JETS_SRC) $(HEADERS)
-	@mkdir -p benchmarks/colliding_jets/bin
-	@mkdir -p benchmarks/colliding_jets/outputs
-	@rm -rf benchmarks/colliding_jets/bin/*
-	@rm -rf benchmarks/colliding_jets/outputs/*
-	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(COLLIDING_JETS_SRC) -o $(COLLIDING_JETS_BIN) $(LDFLAGS)
-	./$(COLLIDING_JETS_BIN)
-
 cavity_flow: $(CAVITY_FLOW_SRC) $(HEADERS)
 	@mkdir -p benchmarks/cavity_flow/bin
 	@mkdir -p benchmarks/cavity_flow/outputs
