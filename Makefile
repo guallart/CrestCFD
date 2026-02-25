@@ -51,14 +51,6 @@ kelvin_helmholtz: $(KELVIN_HELMHOLTZ_BIN)
 	@mkdir -p $(RUNS_DIR)/kelvin_helmholtz
 	./$(KELVIN_HELMHOLTZ_BIN)
 
-static_flow: $(STATIC_FLOW_BIN)
-	@mkdir -p $(RUNS_DIR)/static_flow
-	./$(STATIC_FLOW_BIN)
-
-colliding_jets: $(COLLIDING_JETS_BIN)
-	@mkdir -p $(RUNS_DIR)/colliding_jets
-	./$(COLLIDING_JETS_BIN)
-
 $(BUILD_DIR)/%: $(BENCH_DIR)/%.cpp $(HEADERS)
 	@mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< -o $@ $(LDFLAGS)
