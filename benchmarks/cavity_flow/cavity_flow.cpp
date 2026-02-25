@@ -6,7 +6,7 @@
 #include "riemann_solver.hpp"
 #include "solver.hpp"
 #include "source_term.hpp"
-#include "vtk.hpp"
+#include "simulation_config.hpp"
 
 #include <cassert>
 #include <format>
@@ -44,26 +44,16 @@ int main() {
 
 	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
 
-	double outputInterval = 0.02;
-	double nextOutputTime = 0.0;
+	SimulationConfig config;
+	config.endTime = 3.0;
+	config.outputInterval = 0.1;
+	config.outputDirectory = "./benchmarks/cavity_flow/outputs/";
+	config.outputPrefix = "cavity_flow";
+	config.logFilename = "magnitudes.csv";
+	config.consoleOutputInterval = 50;
+	config.nanCheckInterval = 100;
 
-	size_t fileCount = 0;
-	size_t iterCount = 0;
-
-	while (!mesh.checkNans()) {
-		bool fileSaved = false;
-		if (solver.time >= nextOutputTime) {
-			auto fileName = std::format("./benchmarks/cavity_flow/outputs/cavity_flow_{:03}.vtk", fileCount++);
-			saveToVtk(mesh, fileName);
-			nextOutputTime += outputInterval;
-			fileSaved = true;
-		}
-
-		double dt = solver.updateStep();
-
-		std::cout << std::format("Iter: {}    Time: {:.4f}    dt: {:8.4e}    {}\n", iterCount++, solver.time, dt,
-								 fileSaved ? "Output saved" : "");
-	}
+	solver.run(config);
 
 	return 0;
 }

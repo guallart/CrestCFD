@@ -1,14 +1,15 @@
+#include "boundary_condition.hpp"
 #include "config.hpp"
 #include "math.hpp"
 #include "mesh.hpp"
 #include "mesh_builder.hpp"
 #include "riemann_solver.hpp"
-#include "boundary_condition.hpp"
-#include "source_term.hpp"
+#include "simulation_config.hpp"
 #include "solver.hpp"
-#include "vtk.hpp"
+#include "source_term.hpp"
 
 #include <cassert>
+#include <filesystem>
 #include <format>
 
 int main() {
@@ -60,24 +61,16 @@ int main() {
 
 	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
 
-	double outputInterval = 0.05;
-	double nextOutputTime = 0.0;
+	SimulationConfig config;
+	config.endTime = 3.0;
+	config.outputInterval = 0.1;
+	config.outputDirectory = "./benchmarks/kelvin_helmholtz/outputs/";
+	config.outputPrefix = "kelvin_helmholtz";
+	config.logFilename = "magnitudes.csv";
+	config.consoleOutputInterval = 50;
+	config.nanCheckInterval = 100;
 
-	size_t fileCount = 0;
-	size_t iterCount = 0;
-
-	while (!mesh.checkNans()) {
-		bool fileSaved = false;
-		if (solver.time >= nextOutputTime) {
-			auto fileName = std::format("./benchmarks/kelvin_helmholtz/outputs/kelvin_helmholtz_{:03}.vtk", fileCount++);
-			saveToVtk(mesh, fileName);
-			nextOutputTime += outputInterval;
-			fileSaved = true;
-		}
-
-		double dt = solver.updateStep();
-		std::cout << std::format("Iter: {}    Time: {:.4f}    dt: {:8.4e}    {}\n", iterCount++, solver.time, dt, fileSaved ? "Output saved" : "");
-	}
+	solver.run(config);
 
 	return 0;
 }

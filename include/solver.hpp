@@ -10,8 +10,14 @@
 #include "riemann_solver.hpp"
 #include "source_term.hpp"
 #include "vector.hpp"
+#include "simulation_config.hpp"
+#include "vtk.hpp"
 
+#include <filesystem>
+#include <format>
+#include <fstream>
 #include <functional>
+#include <iostream>
 #include <memory>
 
 template <typename SourceTermType, typename RiemannSolverType> class Solver {
@@ -265,8 +271,9 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 		}
 	}
 
-	double updateStep() {
-		double dt = computeTimeStep();
+	double updateStep(double timeToNextOutput) {
+		double CFL_dt = computeTimeStep();
+		dt = std::min(CFL_dt, timeToNextOutput);
 
 		for (size_t i = 0; i < mesh.cellCount; ++i) {
 			UOld[i] = mesh.cells[i].U;
@@ -290,12 +297,78 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 		return dt;
 	}
 
-	void solve(double totalTime) {
-		computeSlopeLimiters();
+	Conserved computeTotalMagnitudes() {
+		double totalMass = 0.0;
+		double totalXMom = 0.0;
+		double totalYMom = 0.0;
+		double totalZMom = 0.0;
+		double totalEnergy = 0.0;
+		double totalPhi = 0.0;
+		const auto &cells = mesh.getCells();
 
-		while (time < totalTime) {
-			double dt = updateStep();
-			std::cout << std::format("Time: {:.3f} / {:.3f} (dt: {:.3e})\n", time, totalTime, dt);
+#pragma omp parallel for reduction(+ : totalMass, totalYMom, totalZMom, totalEnergy, totalPhi)
+		for (size_t i = 0; i < cells.size(); ++i) {
+			totalMass += cells[i].U.rho * cells[i].volume;
+			totalXMom += cells[i].U.ru;
+			totalYMom += cells[i].U.rv;
+			totalZMom += cells[i].U.rw;
+			totalEnergy += cells[i].U.E;
+			totalPhi += cells[i].U.rphi * cells[i].U.rho;
 		}
+
+		return Conserved(totalMass, totalXMom, totalYMom, totalZMom, totalEnergy, totalPhi);
+	}
+
+	void run(const SimulationConfig &config) {
+		std::filesystem::create_directories(config.outputDirectory);
+
+		std::string fullLogPath = config.outputDirectory + config.logFilename;
+		std::ofstream outFile(fullLogPath);
+
+		if (!outFile.is_open()) {
+			std::cerr << "CRITICAL ERROR: Could not open log file " << fullLogPath << "\n";
+			return;
+		}
+
+		outFile << "iteration;time;dt;mass;xMomentum;yMomentum;zMomentum;energy\n";
+
+		double nextOutputTime = 0.0;
+		double dt = 0.0;
+		size_t iterCount = 0;
+		size_t fileCount = 0;
+
+		std::cout << "Starting simulation: " << config.outputPrefix << "\n";
+
+		while (time < config.endTime) {
+			bool isOutputStep = (time >= nextOutputTime);
+
+			if (isOutputStep) {
+				auto fileName = std::format("{}{}_{:03}.vtk", config.outputDirectory, config.outputPrefix, fileCount++);
+				saveToVtk(mesh, fileName);
+
+				Conserved mags = computeTotalMagnitudes();
+				outFile << std::format("{};{};{};{};{};{};{};{}\n", iterCount, time, dt, mags.rho, mags.ru, mags.rv, mags.rw,
+									   mags.E);
+				outFile.flush();
+
+				nextOutputTime += config.outputInterval;
+			}
+
+			if (isOutputStep || iterCount % config.consoleOutputInterval == 0) {
+				std::cout << std::format("Iter: {:>5}    Time: {:.4f}    dt: {:8.4e}    {}\n", iterCount, time, dt,
+										 isOutputStep ? "[OUTPUT SAVED]" : "");
+			}
+
+			if (iterCount % config.nanCheckInterval == 0 && mesh.checkNans()) {
+				std::cerr << "\n[CRITICAL] Simulation diverged (NaNs detected) at iteration " << iterCount << "!\n";
+				break;
+			}
+
+			double timeToNextOutput = nextOutputTime - time;
+			dt = updateStep(timeToNextOutput);
+			iterCount++;
+		}
+
+		std::cout << "Simulation finished at t = " << time << "\n";
 	}
 };
