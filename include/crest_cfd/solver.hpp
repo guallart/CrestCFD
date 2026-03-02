@@ -37,13 +37,14 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 	std::vector<Primitive> cellMaxs;
 	std::vector<Conserved> UOld;
 
-	Solver(Mesh &mesh, SourceTermType src, RiemannSolverType rs, std::vector<BoundaryPatch> bcs)
-		: mesh(mesh), sourceTerm(src), riemannSolver(rs), patches(bcs) {
+	Solver(Mesh &m, SourceTermType src, RiemannSolverType rs, std::vector<BoundaryPatch> bcs)
+		: mesh(m), sourceTerm(src), riemannSolver(rs), patches(bcs) {
 		size_t totalCells = mesh.cells.size();
 		cellLimiters.resize(totalCells, 1.0);
 		cellMins.resize(totalCells);
 		cellMaxs.resize(totalCells);
 		UOld.resize(totalCells);
+		precomputeLeastSquares(mesh);
 	}
 
 	double computeTimeStep() {
@@ -65,6 +66,55 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 
 		double dt = CFL / maxInverseDt;
 		return std::min(dt, MAX_DT);
+	}
+
+	void precomputeLeastSquares(Mesh &mesh) {
+		for (Cell &cell : mesh.getCells()) {
+			cell.lsCoeffs.resize(cell.facesIdx.size(), Vector(0, 0, 0));
+
+			double M[3][3] = {{0}};
+
+			for (size_t fIdx : cell.facesIdx) {
+				const Face &face = mesh.faces[fIdx];
+				int neighborIdx = (face.cellL == cell.id) ? face.cellR : face.cellL;
+				const Cell &neighbor = mesh.cells[neighborIdx];
+
+				Vector dr = neighbor.center - cell.center;
+				double dist = dr.norm();
+				double weight = 1.0 / dist;
+
+				M[0][0] += weight * dr.x * dr.x;
+				M[0][1] += weight * dr.x * dr.y;
+				M[0][2] += weight * dr.x * dr.z;
+				M[1][1] += weight * dr.y * dr.y;
+				M[1][2] += weight * dr.y * dr.z;
+				M[2][2] += weight * dr.z * dr.z;
+			}
+			M[1][0] = M[0][1];
+			M[2][0] = M[0][2];
+			M[2][1] = M[1][2];
+
+			double Minv[3][3];
+			invert3x3(M, Minv);
+
+			for (size_t k = 0; k < cell.facesIdx.size(); ++k) {
+				const Face &face = mesh.faces[cell.facesIdx[k]];
+				int neighborIdx = (face.cellL == cell.id) ? face.cellR : face.cellL;
+				const Cell &neighbor = mesh.cells[neighborIdx];
+
+				Vector dr = neighbor.center - cell.center;
+				double dist = dr.norm();
+				double weight = 1.0 / dist;
+
+				double w_dr_x = weight * dr.x;
+				double w_dr_y = weight * dr.y;
+				double w_dr_z = weight * dr.z;
+
+				cell.lsCoeffs[k].x = Minv[0][0] * w_dr_x + Minv[0][1] * w_dr_y + Minv[0][2] * w_dr_z;
+				cell.lsCoeffs[k].y = Minv[1][0] * w_dr_x + Minv[1][1] * w_dr_y + Minv[1][2] * w_dr_z;
+				cell.lsCoeffs[k].z = Minv[2][0] * w_dr_x + Minv[2][1] * w_dr_y + Minv[2][2] * w_dr_z;
+			}
+		}
 	}
 
 	void computeSlopeLimiters() {
@@ -162,74 +212,34 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 			c.grads.reset();
 		}
 
-		// TODO: precompute face coloring and paralellize face loop.
-		// now I'm repeating calculations
 #pragma omp parallel for
 		for (Cell &cell : mesh.getCells()) {
-			for (size_t fIdx : cell.facesIdx) {
-				const Face &face = mesh.faces[fIdx];
 
+			for (size_t j = 0; j < cell.facesIdx.size(); ++j) {
+				const Face &face = mesh.faces[cell.facesIdx[j]];
 				int neighborIdx = (face.cellL == cell.id) ? face.cellR : face.cellL;
-				Cell &neighbor = mesh.cells[neighborIdx];
+				const Cell &neighbor = mesh.cells[neighborIdx];
+				const Vector &c_ij = cell.lsCoeffs[j];
 
-				double distC = (cell.center - face.center).norm();
-				double distN = (neighbor.center - face.center).norm();
-				double w = distN / (distC + distN);
+				double dRho = neighbor.prim.rho - cell.prim.rho;
+				double dU = neighbor.prim.u - cell.prim.u;
+				double dV = neighbor.prim.v - cell.prim.v;
+				double dW = neighbor.prim.w - cell.prim.w;
+				double dP = neighbor.prim.p - cell.prim.p;
+				double dRphi = neighbor.prim.rphi - cell.prim.rphi;
 
-				double avgRho = w * cell.prim.rho + (1 - w) * neighbor.prim.rho;
-				double avgU = w * cell.prim.u + (1 - w) * neighbor.prim.u;
-				double avgV = w * cell.prim.v + (1 - w) * neighbor.prim.v;
-				double avgW = w * cell.prim.w + (1 - w) * neighbor.prim.w;
-				double avgP = w * cell.prim.p + (1 - w) * neighbor.prim.p;
-				double avgRphi = w * cell.prim.rphi + (1 - w) * neighbor.prim.rphi;
-
-				Vector outwardNormal = (face.cellL == cell.id) ? face.normal : face.normal * (-1.0);
-				Vector geometricFlux = outwardNormal * face.area;
-
-				cell.grads.rho += geometricFlux * avgRho;
-				cell.grads.u += geometricFlux * avgU;
-				cell.grads.v += geometricFlux * avgV;
-				cell.grads.w += geometricFlux * avgW;
-				cell.grads.p += geometricFlux * avgP;
-				cell.grads.rphi += geometricFlux * avgRphi;
+				cell.grads.rho += c_ij * dRho;
+				cell.grads.u += c_ij * dU;
+				cell.grads.v += c_ij * dV;
+				cell.grads.w += c_ij * dW;
+				cell.grads.p += c_ij * dP;
+				cell.grads.rphi += c_ij * dRphi;
 			}
-
-			cell.grads.rho *= cell.volumeInv;
-			cell.grads.u *= cell.volumeInv;
-			cell.grads.v *= cell.volumeInv;
-			cell.grads.w *= cell.volumeInv;
-			cell.grads.p *= cell.volumeInv;
-			cell.grads.rphi *= cell.volumeInv;
 		}
 
 		for (Cell &g : mesh.getGhostCells()) {
-			g.grads.reset();
-		}
-	}
-
-	void computeFluxesRusanov() {
-#pragma omp parallel for
-		for (auto &f : mesh.faces) {
-			Vector vL = Vector(f.UL.ru, f.UL.rv, f.UL.rw) / f.UL.rho;
-			Vector vR = Vector(f.UR.ru, f.UR.rv, f.UR.rw) / f.UR.rho;
-			double vnL = vL.dot(f.normal);
-			double vnR = vR.dot(f.normal);
-			double pressureR = f.UR.getPressure();
-			double pressureL = f.UL.getPressure();
-			double cL = f.UL.getSpeedOfSoundFromPressure(pressureL);
-			double cR = f.UR.getSpeedOfSoundFromPressure(pressureR);
-			double Smax = std::max(std::abs(vnL) + cL, std::abs(vnR) + cR);
-
-			Conserved FL =
-				Conserved(f.UL.rho * vnL, f.UL.ru * vnL + pressureL * f.normal.x, f.UL.rv * vnL + pressureL * f.normal.y,
-						  f.UL.rw * vnL + pressureL * f.normal.z, (f.UL.E + pressureL) * vnL, f.UL.rphi * vnL);
-
-			Conserved FR =
-				Conserved(f.UR.rho * vnR, f.UR.ru * vnR + pressureR * f.normal.x, f.UR.rv * vnR + pressureR * f.normal.y,
-						  f.UR.rw * vnR + pressureR * f.normal.z, (f.UR.E + pressureR) * vnR, f.UR.rphi * vnR);
-
-			f.flux = 0.5 * (FL + FR) - 0.5 * Smax * (f.UR - f.UL);
-		}
+            g.grads.reset();
+        }
 	}
 
 	void applyBoundaryConditions() {
@@ -326,9 +336,6 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 
 		return Conserved(totalMass, totalXMom, totalYMom, totalZMom, totalEnergy, totalKinetic);
 	}
-
-#include <chrono>
-#include <iomanip>
 
 	void run(const SimulationConfig &config) {
 		std::filesystem::create_directories(config.outputDirectory);

@@ -5,14 +5,14 @@
 struct Gradients {
 	Vector rho, u, v, w, p, rphi;
 
-	Gradients() : rho(0, 0, 0), u(0, 0, 0), v(0, 0, 0), w(0, 0, 0), p(0, 0, 0), rphi(0, 0, 0) {}
+	Gradients() = default;
 
 	void reset() {
-		rho = Vector(0, 0, 0);
-		u = Vector(0, 0, 0);
-		v = Vector(0, 0, 0);
-		w = Vector(0, 0, 0);
-		p = Vector(0, 0, 0);
-		rphi = Vector(0, 0, 0);
+		rho.x = rho.y = rho.z = 0.0;
+		u.x = u.y = u.z = 0.0;
+		v.x = v.y = v.z = 0.0;
+		w.x = w.y = w.z = 0.0;
+		p.x = p.y = p.z = 0.0;
+		rphi.x = rphi.y = rphi.z = 0.0;
 	}
 };

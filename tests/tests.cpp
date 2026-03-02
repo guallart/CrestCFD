@@ -1,6 +1,7 @@
 #include "test_boundary_conditions.hpp"
 #include "test_cell.hpp"
 #include "test_face.hpp"
+#include "test_math.hpp"
 #include "test_mesh.hpp"
 #include "test_vector.hpp"
 
@@ -22,6 +23,11 @@ void runSuite(const std::string &name, void (*suite_func)()) {
 }
 
 int main() {
+	runSuite("Math Invert Identity", testInvert3x3Identity);
+	runSuite("Math Invert Diagonal", testInvert3x3Diagonal);
+	runSuite("Math Invert Symetric", testInvert3x3Symmetric);
+	runSuite("Math Invert Singular", testInvert3x3Singular);
+
 	runSuite("Vector Basics", testVectorBasics);
 	runSuite("Vector Aritmetic", testVectorArithmetic);
 	runSuite("Vector Geometric Operations", testVectorGeometricOperations);

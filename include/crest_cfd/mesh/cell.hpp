@@ -59,6 +59,7 @@ class Cell {
 	Primitive prim;
 	Gradients grads;
 	size_t innerCellIdx; // only for ghost cells
+	std::vector<Vector> lsCoeffs; // coefficients of the least square gratiends calculation
 
 	Cell() {}
 
