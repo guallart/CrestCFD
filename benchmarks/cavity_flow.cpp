@@ -1,5 +1,6 @@
 #include "crest_cfd/config.hpp"
 #include "crest_cfd/core/math.hpp"
+#include "crest_cfd/io/io.hpp"
 #include "crest_cfd/mesh/mesh.hpp"
 #include "crest_cfd/mesh/mesh_builder.hpp"
 #include "crest_cfd/physics/boundary_condition.hpp"
@@ -49,9 +50,10 @@ int main() {
 	config.outputInterval = 0.1;
 	config.outputDirectory = "./runs/cavity_flow/";
 	config.outputPrefix = "cavity_flow";
-	config.logFilename = "magnitudes.csv";
+	config.logFilename = "cavity_flow_magnitudes.csv";
 	config.consoleOutputInterval = 50;
 	config.nanCheckInterval = 100;
+	config.outputFormat = OutputFormat::VTU;
 
 	solver.run(config);
 

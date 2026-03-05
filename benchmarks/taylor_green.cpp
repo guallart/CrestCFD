@@ -1,5 +1,6 @@
 #include "crest_cfd/config.hpp"
 #include "crest_cfd/core/math.hpp"
+#include "crest_cfd/io/io.hpp"
 #include "crest_cfd/mesh/mesh.hpp"
 #include "crest_cfd/mesh/mesh_builder.hpp"
 #include "crest_cfd/physics/boundary_condition.hpp"
@@ -60,9 +61,10 @@ int main() {
 	config.outputInterval = 0.02;
 	config.outputDirectory = "./runs/taylor_green/";
 	config.outputPrefix = "taylor_green";
-	config.logFilename = "magnitudes.csv";
+	config.logFilename = "taylor_green_magnitudes.csv";
 	config.consoleOutputInterval = 50;
 	config.nanCheckInterval = 100;
+	config.outputFormat = OutputFormat::VTU;
 
 	solver.run(config);
 

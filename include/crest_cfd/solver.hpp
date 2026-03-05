@@ -3,7 +3,8 @@
 #include "crest_cfd/core/conserved.hpp"
 #include "crest_cfd/core/primitive.hpp"
 #include "crest_cfd/core/vector.hpp"
-#include "crest_cfd/io/vtk.hpp"
+#include "crest_cfd/io/pvd.hpp"
+#include "crest_cfd/io/vtu.hpp"
 #include "crest_cfd/mesh/cell.hpp"
 #include "crest_cfd/mesh/face.hpp"
 #include "crest_cfd/mesh/mesh.hpp"
@@ -72,15 +73,15 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 		for (Cell &cell : mesh.getCells()) {
 			cell.lsCoeffs.resize(cell.facesIdx.size(), Vector(0, 0, 0));
 
-			double M[3][3] = {{0}};
+			double M[3][3] = {{0.0}};
 
 			for (size_t fIdx : cell.facesIdx) {
 				const Face &face = mesh.faces[fIdx];
 				int neighborIdx = (face.cellL == cell.id) ? face.cellR : face.cellL;
 				const Cell &neighbor = mesh.cells[neighborIdx];
+				const Vector dr = cell.center - neighbor.center;
 
-				Vector dr = neighbor.center - cell.center;
-				double dist = dr.norm();
+				double dist = (neighbor.center - cell.center).norm();
 				double weight = 1.0 / dist;
 
 				M[0][0] += weight * dr.x * dr.x;
@@ -238,8 +239,8 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 		}
 
 		for (Cell &g : mesh.getGhostCells()) {
-            g.grads.reset();
-        }
+			g.grads.reset();
+		}
 	}
 
 	void applyBoundaryConditions() {
@@ -350,6 +351,9 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 
 		outFile << "iteration;time;dt;mass;xMomentum;yMomentum;zMomentum;energy\n";
 
+		std::string pvdFilename = config.outputDirectory + config.outputPrefix + ".pvd";
+		PvdSeriesWriter pvdWriter(pvdFilename);
+
 		double nextOutputTime = 0.0;
 		double dt = 0.0;
 		size_t iterCount = 0;
@@ -368,12 +372,14 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 
 		std::cout << "Starting simulation: " << config.outputPrefix << "\n";
 
-		while (time < config.endTime) {
+		while (time <= config.endTime) {
 			bool isOutputStep = (time >= nextOutputTime);
 
 			if (isOutputStep) {
-				auto fileName = std::format("{}{}_{:03}.vtk", config.outputDirectory, config.outputPrefix, fileCount++);
-				saveToVtk(mesh, fileName);
+				auto localFileName = std::format("{}_{:03}.vtu", config.outputPrefix, fileCount++);
+				auto fullPath = std::format("{}{}", config.outputDirectory, localFileName);
+				exportMeshData(mesh, fullPath, config.outputFormat);
+				pvdWriter.addStep(time, localFileName);
 
 				Conserved mags = computeTotalMagnitudes();
 				outFile << std::format("{};{};{};{};{};{};{};{}\n", iterCount, time, dt, mags.rho, mags.ru, mags.rv, mags.rw,
@@ -396,8 +402,8 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 					etcStr = formatTime(totalEstimatedSec - elapsedSec);
 				}
 
-				std::cout << std::format("Iter: {:>6} | Time: {:.4f} | dt: {:8.4e} | Elapsed: {} | ETC: {}\n", iterCount, time,
-										 dt, formatTime(elapsedSec), etcStr);
+				std::cout << std::format("Iter: {:>6} ({:>5.1f} %) | Time: {:.4f} | dt: {:8.4e} | Elapsed: {} | ETC: {}\n",
+										 iterCount, 100 * progress, time, dt, formatTime(elapsedSec), etcStr);
 			}
 
 			if (iterCount % config.nanCheckInterval == 0 && mesh.checkNans()) {
@@ -411,6 +417,10 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 			iterCount++;
 		}
 
-		std::cout << "Simulation finished at t = " << time << "\n";
+		auto currentTime = std::chrono::steady_clock::now();
+		std::chrono::duration<double> elapsed = currentTime - startTime;
+		double elapsedSec = elapsed.count();
+		std::cout << std::format("Iter: {:>6} ({:>5.1f} %) | Time: {:.4f} | dt: {:8.4e} | Elapsed: {} | ETC: Finished\n",
+								 iterCount, 100.0, time, dt, formatTime(elapsedSec));
 	}
 };

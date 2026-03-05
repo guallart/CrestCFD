@@ -1,5 +1,6 @@
 #include "crest_cfd/config.hpp"
 #include "crest_cfd/core/math.hpp"
+#include "crest_cfd/io/io.hpp"
 #include "crest_cfd/mesh/mesh.hpp"
 #include "crest_cfd/mesh/mesh_builder.hpp"
 #include "crest_cfd/physics/boundary_condition.hpp"
@@ -62,13 +63,14 @@ int main() {
 	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
 
 	SimulationConfig config;
-	config.endTime = 3.0;
-	config.outputInterval = 0.1;
+	config.endTime = 30;
+	config.outputInterval = 0.05;
 	config.outputDirectory = "./runs/kelvin_helmholtz/";
 	config.outputPrefix = "kelvin_helmholtz";
-	config.logFilename = "magnitudes.csv";
-	config.consoleOutputInterval = 50;
-	config.nanCheckInterval = 100;
+	config.logFilename = "kelvin_helmholtz_magnitudes.csv";
+	config.consoleOutputInterval = 200;
+	config.nanCheckInterval = 200;
+	config.outputFormat = OutputFormat::VTU;
 
 	solver.run(config);
 

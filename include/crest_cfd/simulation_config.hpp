@@ -1,5 +1,7 @@
 #pragma once
 
+#include "crest_cfd/io/io.hpp"
+
 #include <string>
 
 struct SimulationConfig {
@@ -10,4 +12,5 @@ struct SimulationConfig {
 	std::string logFilename;
 	size_t consoleOutputInterval;
 	size_t nanCheckInterval;
+	OutputFormat outputFormat;
 };
