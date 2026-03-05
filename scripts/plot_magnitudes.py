@@ -14,6 +14,8 @@ def plot_simulation_data(csv_filepath, magnitude="energy"):
 
     if "energy" in df.columns and "time" in df.columns:
         df["energy_dissipation"] = -np.gradient(df["energy"], df["time"])
+        df["energy_variation"] = (df["energy"] - df["energy"][0]) / df["energy"][0]
+        df["energy_variation_%"] = df["energy_variation"] * 100
     else:
         print('Warning: "energy" or "time" column missing. Cannot calculate energy dissipation.')
 
@@ -24,7 +26,7 @@ def plot_simulation_data(csv_filepath, magnitude="energy"):
 
     plt.figure(figsize=(10, 6))
     plt.plot(df["time"], df[magnitude], color="b", linewidth=1.5, label=magnitude)
-    plt.xlabel("Time", fontsize=12)
+    plt.xlabel("time", fontsize=12)
     plt.ylabel(magnitude, fontsize=12)
     
     plt.legend(loc="best")
@@ -33,8 +35,9 @@ def plot_simulation_data(csv_filepath, magnitude="energy"):
     plt.show()
 
 if __name__ == "__main__":
-    FILE_PATH = "../runs/taylor_green/magnitudes.csv" 
-    MAGNITUDE_TO_PLOT = "energy_dissipation" 
-    # MAGNITUDE_TO_PLOT = "energy" 
+    FILE_PATH = "./runs/kelvin_helmholtz/kelvin_helmholtz_magnitudes.csv" 
+    # MAGNITUDE_TO_PLOT = "energy_dissipation" 
+    # MAGNITUDE_TO_PLOT = "kinetic_energy"     
+    MAGNITUDE_TO_PLOT = "energy_variation_%" 
     
     plot_simulation_data(FILE_PATH, MAGNITUDE_TO_PLOT)

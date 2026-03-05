@@ -349,7 +349,7 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 			return;
 		}
 
-		outFile << "iteration;time;dt;mass;xMomentum;yMomentum;zMomentum;energy\n";
+		outFile << "iteration;time;dt;mass;xMomentum;yMomentum;zMomentum;energy;kinetic_energy\n";
 
 		std::string pvdFilename = config.outputDirectory + config.outputPrefix + ".pvd";
 		PvdSeriesWriter pvdWriter(pvdFilename);
@@ -382,8 +382,8 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 				pvdWriter.addStep(time, localFileName);
 
 				Conserved mags = computeTotalMagnitudes();
-				outFile << std::format("{};{};{};{};{};{};{};{}\n", iterCount, time, dt, mags.rho, mags.ru, mags.rv, mags.rw,
-									   mags.E);
+				outFile << std::format("{};{};{};{};{};{};{};{};{}\n", iterCount, time, dt, mags.rho, mags.ru, mags.rv, mags.rw,
+									   mags.E, mags.rphi);
 				outFile.flush();
 
 				nextOutputTime += config.outputInterval;

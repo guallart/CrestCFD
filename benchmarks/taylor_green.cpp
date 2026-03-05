@@ -14,9 +14,9 @@
 #include <format>
 
 int main() {
-	size_t Nx = 50;
-	size_t Ny = 50;
-	size_t Nz = 50;
+	size_t Nx = 64;
+	size_t Ny = 64;
+	size_t Nz = 64;
 
 	double Lx = 2.0 * PI;
 	double Ly = 2.0 * PI;
@@ -57,13 +57,13 @@ int main() {
 	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
 
 	SimulationConfig config;
-	config.endTime = 25.0;
+	config.endTime = 50.0;
 	config.outputInterval = 0.02;
 	config.outputDirectory = "./runs/taylor_green/";
 	config.outputPrefix = "taylor_green";
 	config.logFilename = "taylor_green_magnitudes.csv";
-	config.consoleOutputInterval = 50;
-	config.nanCheckInterval = 100;
+	config.consoleOutputInterval = 200;
+	config.nanCheckInterval = 200;
 	config.outputFormat = OutputFormat::VTU;
 
 	solver.run(config);

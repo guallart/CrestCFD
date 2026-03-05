@@ -63,7 +63,7 @@ int main() {
 	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
 
 	SimulationConfig config;
-	config.endTime = 30;
+	config.endTime = 5;
 	config.outputInterval = 0.05;
 	config.outputDirectory = "./runs/kelvin_helmholtz/";
 	config.outputPrefix = "kelvin_helmholtz";
