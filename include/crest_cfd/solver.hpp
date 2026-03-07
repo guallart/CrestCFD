@@ -3,6 +3,7 @@
 #include "crest_cfd/core/conserved.hpp"
 #include "crest_cfd/core/primitive.hpp"
 #include "crest_cfd/core/vector.hpp"
+#include "crest_cfd/io/csv_magnitudes_writer.hpp"
 #include "crest_cfd/io/pvd.hpp"
 #include "crest_cfd/io/vtu.hpp"
 #include "crest_cfd/mesh/cell.hpp"
@@ -342,14 +343,7 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 		std::filesystem::create_directories(config.outputDirectory);
 
 		std::string fullLogPath = config.outputDirectory + config.logFilename;
-		std::ofstream outFile(fullLogPath);
-
-		if (!outFile.is_open()) {
-			std::cerr << "CRITICAL ERROR: Could not open log file " << fullLogPath << "\n";
-			return;
-		}
-
-		outFile << "iteration;time;dt;mass;xMomentum;yMomentum;zMomentum;energy;kinetic_energy\n";
+		CsvMagnitudesWriter csvWriter(fullLogPath);
 
 		std::string pvdFilename = config.outputDirectory + config.outputPrefix + ".pvd";
 		PvdSeriesWriter pvdWriter(pvdFilename);
@@ -382,9 +376,7 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 				pvdWriter.addStep(time, localFileName);
 
 				Conserved mags = computeTotalMagnitudes();
-				outFile << std::format("{};{};{};{};{};{};{};{};{}\n", iterCount, time, dt, mags.rho, mags.ru, mags.rv, mags.rw,
-									   mags.E, mags.rphi);
-				outFile.flush();
+				csvWriter.addStep(iterCount, time, dt, mags);
 
 				nextOutputTime += config.outputInterval;
 			}
