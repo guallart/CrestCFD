@@ -90,7 +90,7 @@ inline void invert3x3(const double M[3][3], double Minv[3][3]) {
 	double det = m00 * c00 + m01 * c01 + m02 * c02;
 
 	if (std::abs(det) < EPSILON) {
-		throw std::runtime_error("Determinante cercano a cero en invert3x3. Revisa la calidad de la malla.");
+		throw std::runtime_error("Determinant almost zero at invert3x3. Check mesh quality.");
 	}
 
 	double invDet = 1.0 / det;
