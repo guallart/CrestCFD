@@ -15,7 +15,7 @@ def plot_simulation_data(csv_filepath, magnitude="energy"):
 
     if "energy" in df.columns and "time" in df.columns:
         dt = df["time"].diff().mean()
-        df["energy_dissipation"] = -savgol_filter(df["energy"], window_length=100, polyorder=2, deriv=1, delta=dt)
+        df["energy_dissipation"] = -savgol_filter(df["kinetic_energy"], window_length=20, polyorder=1, deriv=1, delta=dt)
         df["energy_variation"] = (df["energy"] - df["energy"][0]) / df["energy"][0]
         df["energy_variation_%"] = df["energy_variation"] * 100
     else:
@@ -40,7 +40,8 @@ if __name__ == "__main__":
     # FILE_PATH = "./runs/kelvin_helmholtz/kelvin_helmholtz_magnitudes.csv" 
     FILE_PATH = "./runs/taylor_green/taylor_green_magnitudes.csv" 
 
-    MAGNITUDE_TO_PLOT = "energy_dissipation" 
+    MAGNITUDE_TO_PLOT = "kinetic_energy" 
+    # MAGNITUDE_TO_PLOT = "energy_dissipation" 
     # MAGNITUDE_TO_PLOT = "kinetic_energy"     
     # MAGNITUDE_TO_PLOT = "energy_variation_%" 
     

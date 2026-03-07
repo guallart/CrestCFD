@@ -57,7 +57,7 @@ int main() {
 	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
 
 	SimulationConfig config;
-	config.endTime = 50.0;
+	config.endTime = 15.0;
 	config.outputInterval = 0.02;
 	config.outputDirectory = "./runs/taylor_green/";
 	config.outputPrefix = "taylor_green";
