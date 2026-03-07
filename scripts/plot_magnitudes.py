@@ -1,6 +1,7 @@
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+from scipy.signal import savgol_filter
 import sys
 import os
 
@@ -13,7 +14,8 @@ def plot_simulation_data(csv_filepath, magnitude="energy"):
     df.columns = df.columns.str.strip()
 
     if "energy" in df.columns and "time" in df.columns:
-        df["energy_dissipation"] = -np.gradient(df["energy"], df["time"])
+        dt = df["time"].diff().mean()
+        df["energy_dissipation"] = -savgol_filter(df["energy"], window_length=100, polyorder=2, deriv=1, delta=dt)
         df["energy_variation"] = (df["energy"] - df["energy"][0]) / df["energy"][0]
         df["energy_variation_%"] = df["energy_variation"] * 100
     else:
@@ -35,9 +37,11 @@ def plot_simulation_data(csv_filepath, magnitude="energy"):
     plt.show()
 
 if __name__ == "__main__":
-    FILE_PATH = "./runs/kelvin_helmholtz/kelvin_helmholtz_magnitudes.csv" 
-    # MAGNITUDE_TO_PLOT = "energy_dissipation" 
+    # FILE_PATH = "./runs/kelvin_helmholtz/kelvin_helmholtz_magnitudes.csv" 
+    FILE_PATH = "./runs/taylor_green/taylor_green_magnitudes.csv" 
+
+    MAGNITUDE_TO_PLOT = "energy_dissipation" 
     # MAGNITUDE_TO_PLOT = "kinetic_energy"     
-    MAGNITUDE_TO_PLOT = "energy_variation_%" 
+    # MAGNITUDE_TO_PLOT = "energy_variation_%" 
     
     plot_simulation_data(FILE_PATH, MAGNITUDE_TO_PLOT)

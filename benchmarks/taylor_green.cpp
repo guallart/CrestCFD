@@ -14,9 +14,9 @@
 #include <format>
 
 int main() {
-	size_t Nx = 64;
-	size_t Ny = 64;
-	size_t Nz = 64;
+	size_t Nx = 32;
+	size_t Ny = 32;
+	size_t Nz = 32;
 
 	double Lx = 2.0 * PI;
 	double Ly = 2.0 * PI;
