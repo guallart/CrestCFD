@@ -22,3 +22,17 @@ void exportMeshData(const Mesh &mesh, const std::string filename, OutputFormat o
 		break;
 	}
 }
+
+std::string getFormat(OutputFormat fmt) {
+	switch (fmt) {
+
+	case OutputFormat::VTK:
+		return std::string("vtk");
+
+	case OutputFormat::VTU:
+		return std::string("vtu");
+
+	default:
+		throw std::runtime_error("Unknown output format.");
+	}
+}

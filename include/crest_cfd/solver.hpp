@@ -354,14 +354,15 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 		size_t iterCount = 0;
 		size_t fileCount = 0;
 
-		std::cout << "Starting simulation: " << config.outputPrefix << "\n";
+		logConfig(config);
 		SimulationLogger logger(config.endTime);
 
 		while (time <= config.endTime) {
 			bool isOutputStep = (time >= nextOutputTime);
 
 			if (isOutputStep) {
-				auto localFileName = std::format("{}_{:03}.vtu", config.outputPrefix, fileCount++);
+				auto fmt = getFormat(config.outputFormat);
+				auto localFileName = std::format("{}_{:04}.{}", config.outputPrefix, fileCount++, fmt);
 				auto fullPath = std::format("{}{}", config.outputDirectory, localFileName);
 				exportMeshData(mesh, fullPath, config.outputFormat);
 				pvdWriter.addStep(time, localFileName);
