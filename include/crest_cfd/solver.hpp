@@ -4,6 +4,7 @@
 #include "crest_cfd/core/primitive.hpp"
 #include "crest_cfd/core/vector.hpp"
 #include "crest_cfd/io/csv_magnitudes_writer.hpp"
+#include "crest_cfd/io/logger.hpp"
 #include "crest_cfd/io/pvd.hpp"
 #include "crest_cfd/io/vtu.hpp"
 #include "crest_cfd/mesh/cell.hpp"
@@ -353,18 +354,8 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 		size_t iterCount = 0;
 		size_t fileCount = 0;
 
-		auto formatTime = [](double totalSeconds) -> std::string {
-			if (totalSeconds < 0)
-				return "00:00:00";
-			int h = static_cast<int>(totalSeconds) / 3600;
-			int m = (static_cast<int>(totalSeconds) % 3600) / 60;
-			int s = static_cast<int>(totalSeconds) % 60;
-			return std::format("{:02d}:{:02d}:{:02d}", h, m, s);
-		};
-
-		auto startTime = std::chrono::steady_clock::now();
-
 		std::cout << "Starting simulation: " << config.outputPrefix << "\n";
+		SimulationLogger logger(config.endTime);
 
 		while (time <= config.endTime) {
 			bool isOutputStep = (time >= nextOutputTime);
@@ -382,24 +373,11 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 			}
 
 			if (isOutputStep || iterCount % config.consoleOutputInterval == 0) {
-				auto currentTime = std::chrono::steady_clock::now();
-				std::chrono::duration<double> elapsed = currentTime - startTime;
-				double elapsedSec = elapsed.count();
-
-				double progress = time / config.endTime;
-				std::string etcStr = "--:--:--";
-
-				if (progress > 0.001) {
-					double totalEstimatedSec = elapsedSec / progress;
-					etcStr = formatTime(totalEstimatedSec - elapsedSec);
-				}
-
-				std::cout << std::format("Iter: {:>6} ({:>5.1f} %) | Time: {:.4f} | dt: {:8.4e} | Elapsed: {} | ETC: {}\n",
-										 iterCount, 100 * progress, time, dt, formatTime(elapsedSec), etcStr);
+				logger.logStep(iterCount, time, dt);
 			}
 
 			if (iterCount % config.nanCheckInterval == 0 && mesh.checkNans()) {
-				std::cerr << "\n[CRITICAL] Simulation diverged at iteration " << iterCount << "\n";
+				logger.logDivergence(iterCount);
 				break;
 			}
 
@@ -409,10 +387,6 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 			iterCount++;
 		}
 
-		auto currentTime = std::chrono::steady_clock::now();
-		std::chrono::duration<double> elapsed = currentTime - startTime;
-		double elapsedSec = elapsed.count();
-		std::cout << std::format("Iter: {:>6} ({:>5.1f} %) | Time: {:.4f} | dt: {:8.4e} | Elapsed: {} | ETC: Finished\n",
-								 iterCount, 100.0, time, dt, formatTime(elapsedSec));
+		logger.logFinished(iterCount, time, dt);
 	}
 };
