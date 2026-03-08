@@ -50,6 +50,10 @@ int main() {
 	runSuite("Mesh Connectivity", testMeshConnectivity);
 	runSuite("Mesh Irregular Layers", testMeshIrregularLayers);
 	runSuite("Mesh Volume", testMeshVolume);
+	runSuite("Mesh Terrain Connectivity", testTerrainMeshConnectivity);
+	runSuite("Mesh Terrain Culling", testTerrainMeshCulling);
+	runSuite("Mesh Terrain WaterTight", testTerrainMeshWatertight);
+	runSuite("Mesh Terrain Volume", testTerrainMeshTotalVolume);
 
 	std::cout << "\nAll Tests Passed Successfully" << std::endl;
 	return 0;

@@ -49,7 +49,7 @@ class Terrain {
 		}
 	}
 
-	static Terrain LoadFromGrd(const std::string &filename) {
+	static Terrain LoadFromAsc(const std::string &filename) {
 		Terrain t;
 		std::ifstream file(filename);
 
@@ -58,11 +58,20 @@ class Terrain {
 			exit(1);
 		}
 
-		file >> t.xMin >> t.dx >> t.xMax;
-		file >> t.yMin >> t.dy >> t.yMax;
+		std::string key;
+		double nodata_val;
 
-		t.Nx = static_cast<size_t>(1 + std::round((t.xMax - t.xMin) / t.dx));
-		t.Ny = static_cast<size_t>(1 + std::round((t.yMax - t.yMin) / t.dy));
+		file >> key >> t.Nx;	   // ncols
+		file >> key >> t.Ny;	   // nrows
+		file >> key >> t.xMin;	   // xllcorner
+		file >> key >> t.yMin;	   // yllcorner
+		file >> key >> t.dx;	   // cellsize
+		file >> key >> nodata_val; // NODATA_value
+
+		t.dy = t.dx;
+
+		t.xMax = t.xMin + (t.Nx - 1) * t.dx;
+		t.yMax = t.yMin + (t.Ny - 1) * t.dy;
 
 		t.Lx = t.xMax - t.xMin;
 		t.Ly = t.yMax - t.yMin;
@@ -70,8 +79,8 @@ class Terrain {
 		size_t total_points = t.Nx * t.Ny;
 		t.z.resize(total_points);
 
-		t.zMin = EPSILON;
-		t.zMax = -EPSILON;
+		t.zMin = std::numeric_limits<double>::max();
+		t.zMax = std::numeric_limits<double>::lowest();
 
 		for (int j = t.Ny - 1; j >= 0; --j) {
 			for (size_t i = 0; i < t.Nx; ++i) {
@@ -80,10 +89,12 @@ class Terrain {
 
 				t.z[i + j * t.Nx] = val;
 
-				if (val < t.zMin)
-					t.zMin = val;
-				if (val > t.zMax)
-					t.zMax = val;
+				if (val != nodata_val) {
+					if (val < t.zMin)
+						t.zMin = val;
+					if (val > t.zMax)
+						t.zMax = val;
+				}
 			}
 		}
 
@@ -167,7 +178,7 @@ class Terrain {
 	}
 
 	double getElevation(size_t i, size_t j) const {
-		return z[i + j * Lx];
+		return z[i + j * Nx];
 	}
 
 	Vector getPoint(size_t i, size_t j) const {

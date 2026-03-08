@@ -28,24 +28,45 @@ template <typename T> std::vector<T> linspace(T start, T end, size_t num) {
 	return result;
 }
 
-template <typename T> std::vector<T> quadspace(T start, T end, size_t num) {
+#include <cstddef>
+#include <vector>
+
+template <typename T> std::vector<T> quadspace(T start, T end, size_t num, T min_spacing) {
 	std::vector<T> result;
 
 	if (num == 0)
 		return result;
+		
 	if (num == 1) {
 		result.push_back(start);
 		return result;
 	}
+	
+	if (num == 2) {
+		result.push_back(start);
+		result.push_back(end);
+		return result;
+	}
 
 	result.reserve(num);
-	T range = end - start;
 
-	for (size_t i = 0; i < num; ++i) {
-		T t = static_cast<T>(i) / static_cast<T>(num - 1);
-		T quadratic_t = t * t;
-		result.push_back(start + quadratic_t * range);
+	T L = end - start;
+	size_t K = num - 1;
+
+	T d = 2 * (L - static_cast<T>(K) * min_spacing) / static_cast<T>(K * (K - 1));
+
+	T current_pos = start;
+	T current_spacing = min_spacing;
+
+	result.push_back(current_pos);
+
+	for (size_t i = 0; i < K; ++i) {
+		current_pos += current_spacing;
+		result.push_back(current_pos);
+		current_spacing += d;
 	}
+
+	result.back() = end;
 
 	return result;
 }

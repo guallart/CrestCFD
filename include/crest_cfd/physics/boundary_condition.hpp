@@ -240,11 +240,3 @@ std::vector<BoundaryPatch> getBoundaryPatches(std::unordered_map<FaceType, AnyBC
 
 	return patches;
 }
-
-void initializeMesh(const std::function<Conserved(const Vector &)> &initFn, Mesh &mesh) {
-#pragma omp parallel for
-	for (Cell &cell : mesh.getCells()) {
-		cell.U = initFn(cell.center);
-		cell.prim = cell.U.toPrimitive();
-	}
-}

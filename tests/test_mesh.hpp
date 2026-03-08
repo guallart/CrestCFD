@@ -146,3 +146,144 @@ void testMeshIrregularLayers() {
 		throw std::runtime_error("Mesh did not respect variable layer heights. Expected volumes 1.0 and 9.0.");
 	}
 }
+
+void testTerrainMeshConnectivity() {
+	Terrain terrain = Terrain::LoadFromAsc("./data/elevation_cropped.asc");
+
+	double Lz = terrain.zMax - terrain.zMin;
+	size_t Nz = 50;
+	double amplitude = 10.0 * Lz;
+	double zMin = terrain.zMin - 10.0;
+	double zMax = zMin + amplitude;
+	double minSpacing = 10.0;
+	auto heights = quadspace(zMin, zMax, Nz, minSpacing);
+
+	Mesh mesh = MeshBuilder::TerrainMesh(terrain, heights);
+
+	for (const Cell &cell : mesh.getCells()) {
+		assert(cell.id < mesh.cellCount && "Cell ID should be less than cellCount");
+
+		assert((cell.facesIdx.size() == 6 || cell.facesIdx.size() == 7) &&
+			   "Cells should have 6 (regular) or 7 (bottom terrain) faces.");
+
+		assert(cell.volume > 0.0 && "Cell volume must be strictly positive");
+
+		double minZ_cell = std::numeric_limits<double>::max();
+		for (size_t vIdx : cell.verticesIdx) {
+			minZ_cell = std::min(minZ_cell, mesh.vertices[vIdx].z);
+		}
+
+		assert(minZ_cell >= 0.0 && "No vertex should be below absolute terrain minimum");
+	}
+
+	for (const Face &face : mesh.faces) {
+		assert(face.cellL < mesh.cells.size() && "Face cellL out of bounds");
+		assert(face.cellR < mesh.cells.size() && "Face cellR out of bounds");
+		assert(face.cellL != face.cellR && "Face should separate two distinct cells");
+		assert(face.area > 0.0 && "Face area must be positive");
+	}
+}
+
+void testTerrainMeshCulling() {
+	Terrain terrain;
+	terrain.Nx = 2; // Solo 1 celda en XY (2x2 vértices)
+	terrain.Ny = 2;
+	terrain.dx = 1.0;
+	terrain.dy = 1.0;
+	terrain.xMin = 0.0;
+	terrain.yMin = 0.0;
+
+	// Elevación constante: 6.0
+	terrain.z = {6.0, 6.0, 6.0, 6.0};
+
+	// Niveles Z
+	std::vector<double> heights = {0.0, 2.0, 4.0, 8.0, 10.0};
+
+	// Como el terreno está en z=6.0, las capas 0-2 y 2-4 deberían omitirse.
+	// Solo deberían generarse celdas entre el terreno (z=6) y la capa z=8, y entre z=8 y z=10.
+	// Es decir, solo 2 celdas en total.
+
+	Mesh mesh = MeshBuilder::TerrainMesh(terrain, heights);
+
+	assert(mesh.cellCount == 2 && "Mesh should cull underground cells. Expected 2 cells above z=6.0");
+
+	// Comprobar que los vértices inferiores de la celda más baja están en z=6.0
+	bool foundTerrainBase = false;
+	for (const Vector &v : mesh.vertices) {
+		if (std::abs(v.z - 6.0) < EPSILON) {
+			foundTerrainBase = true;
+			break;
+		}
+	}
+	assert(foundTerrainBase && "Mesh must contain vertices matching the terrain elevation");
+}
+
+void testTerrainMeshWatertight() {
+	Terrain terrain;
+	terrain.Nx = 3;
+	terrain.Ny = 3;
+	terrain.dx = 1.0;
+	terrain.dy = 1.0;
+	terrain.xMin = 0.0;
+	terrain.yMin = 0.0;
+	terrain.z = {0, 0, 0, 0, 1, 0, 0, 0, 0}; // Terreno con un pico central
+
+	std::vector<double> heights = {0.0, 2.0, 4.0};
+	Mesh mesh = MeshBuilder::TerrainMesh(terrain, heights);
+
+	size_t boundaryFaces = 0;
+	size_t interiorFaces = 0;
+
+	for (const Face &face : mesh.faces) {
+		bool isLeftGhost = face.cellL >= mesh.cellCount;
+		bool isRightGhost = face.cellR >= mesh.cellCount;
+
+		// Una cara no puede tener DOS celdas fantasma
+		assert(!(isLeftGhost && isRightGhost) && "Face cannot connect two ghost cells");
+
+		if (isLeftGhost || isRightGhost) {
+			boundaryFaces++;
+			assert(face.type != FaceType::Interior && "Ghost cell face cannot be marked as Interior");
+		} else {
+			interiorFaces++;
+			assert(face.type == FaceType::Interior && "Face between two real cells must be Interior");
+		}
+	}
+
+	// Comprobar que se crearon tantas celdas fantasma como caras de contorno
+	size_t ghostCount = mesh.cells.size() - mesh.cellCount;
+	assert(ghostCount == boundaryFaces && "Every boundary face must have exactly one ghost cell attached");
+}
+
+void testTerrainMeshTotalVolume() {
+	Terrain terrain;
+	terrain.Nx = 3;
+	terrain.Ny = 3;
+	terrain.dx = 1.0;
+	terrain.dy = 1.0;
+	terrain.xMin = 0.0;
+	terrain.yMin = 0.0;
+
+	double Lx = (terrain.Nx - 1) * terrain.dx; // 2.0
+	double Ly = (terrain.Ny - 1) * terrain.dy; // 2.0
+
+	// Terreno plano a elevación z = 1.0
+	terrain.z = std::vector<double>(terrain.Nx * terrain.Ny, 1.0);
+
+	std::vector<double> heights = {0.0, 5.0}; // El dominio llega hasta z=5.0
+
+	Mesh mesh = MeshBuilder::TerrainMesh(terrain, heights);
+
+	// El volumen esperado es el área XY multiplicada por (Top - Altura Terreno)
+	// Area = 2.0 * 2.0 = 4.0
+	// Altura efectiva = 5.0 - 1.0 = 4.0
+	// Volumen total = 16.0
+	double expectedVolume = Lx * Ly * (heights.back() - 1.0);
+
+	double computedVolume = 0.0;
+	for (const Cell &c : mesh.getCells()) {
+		computedVolume += c.volume;
+	}
+
+	assertEquals(expectedVolume, computedVolume, 1e-4, "Total mesh volume should equal bounding box minus terrain volume");
+}

@@ -218,121 +218,153 @@ class MeshBuilder {
 		return mesh;
 	}
 
-	// 	static Mesh TerrainMesh(const Terrain &terrain, std::vector<double> heights) {
-	// 		Mesh mesh;
+	static Mesh TerrainMesh(const Terrain &terrain, std::vector<double> heights) {
+		Mesh mesh;
 
-	// 		mesh.Lx = terrain.Lx;
-	// 		mesh.Ly = terrain.Ly;
-	// 		mesh.Nx = terrain.Nx;
-	// 		mesh.Ny = terrain.Ny;
+		std::sort(heights.begin(), heights.end());
+		size_t Nx = terrain.Nx;
+		size_t Ny = terrain.Ny;
+		size_t Nz = heights.size() - 1;
 
-	// 		size_t Nx = terrain.Nx;
-	// 		size_t Ny = terrain.Ny;
-	// 		size_t Nz = heights.size();
+		mesh.cells.reserve((Nx - 1) * (Ny - 1) * Nz);
+		mesh.vertices.reserve(Nx * Ny * (Nz + 1));
 
-	// 		double dx = terrain.dx;
-	// 		double dy = terrain.dy;
+		std::vector<size_t> terrainVertices(Nx * Ny, Vector::ID_NONE);
+		std::vector<size_t> levelVertices(Nx * Ny * (Nz + 1), Vector::ID_NONE);
 
-	// 		std::sort(heights.begin(), heights.end(), std::greater<double>());
+		auto getTerrainVertex = [&](size_t i, size_t j) -> size_t {
+			size_t idx = i + j * Nx;
+			if (terrainVertices[idx] == Vector::ID_NONE) {
+				terrainVertices[idx] = mesh.vertices.size();
+				Vector v(terrain.xMin + i * terrain.dx, terrain.yMin + j * terrain.dy, terrain.getElevation(i, j));
+				v.setId(terrainVertices[idx]);
+				mesh.vertices.push_back(v);
+			}
+			return terrainVertices[idx];
+		};
 
-	// 		mesh.dx = terrain.dx;
-	// 		mesh.dy = terrain.dy;
-	// 		mesh.cells.reserve(Nx * Ny * Nz);
-	// 		mesh.vertices.reserve((Nx + 1) * (Ny + 1) * (Nz + 1));
+		auto getLevelVertex = [&](size_t i, size_t j, size_t k) -> size_t {
+			size_t idx = i + j * Nx + k * Nx * Ny;
+			if (levelVertices[idx] == Vector::ID_NONE) {
+				levelVertices[idx] = mesh.vertices.size();
+				Vector v(terrain.xMin + i * terrain.dx, terrain.yMin + j * terrain.dy, heights[k]);
+				v.setId(levelVertices[idx]);
+				mesh.vertices.push_back(v);
+			}
+			return levelVertices[idx];
+		};
 
-	// 		size_t cellCount = 0;
-	// 		std::unordered_set<Face> facesSet;
-	// 		std::unordered_set<Vector> verticesSet;
+		std::unordered_map<Face, size_t> faceMap;
 
-	// 		for (size_t j = 0; j < Ny - 1; ++j) {
-	// 			for (size_t i = 0; i < Nx - 1; ++i) {
+		auto addFaceToMesh = [&](size_t cellId, const std::vector<size_t> &vIds, FaceType borderType) {
+			Face newFace = (vIds.size() == 3) ? Face(mesh.vertices[vIds[0]], mesh.vertices[vIds[1]], mesh.vertices[vIds[2]])
+											  : Face(mesh.vertices[vIds[0]], mesh.vertices[vIds[1]], mesh.vertices[vIds[2]],
+													 mesh.vertices[vIds[3]]);
 
-	// 				double h0 = terrain.getElevation(i, j);
-	// 				double h1 = terrain.getElevation(i + 1, j);
-	// 				double h4 = terrain.getElevation(i, j + 1);
-	// 				double h5 = terrain.getElevation(i + 1, j + 1);
+			auto it = faceMap.find(newFace);
+			if (it != faceMap.end()) {
+				size_t faceId = it->second;
+				mesh.faces[faceId].cellR = cellId;
+				mesh.faces[faceId].type = FaceType::Interior;
+				mesh.cells[cellId].facesIdx.push_back(faceId);
+			} else {
+				size_t faceId = mesh.faces.size();
+				newFace.setId(faceId);
+				newFace.cellL = cellId;
+				newFace.type = borderType;
 
-	// 				double minHeight = std::min({h0, h1, h4, h5});
+				mesh.faces.push_back(newFace);
+				faceMap[newFace] = faceId;
+				mesh.cells[cellId].facesIdx.push_back(faceId);
+			}
+		};
 
-	// 				std::vector<double> zLevels;
-	// 				for (double z : heights) {
-	// 					if (z > minHeight) {
-	// 						zLevels.push_back(z);
-	// 					}
-	// 				}
+		for (size_t j = 0; j < Ny - 1; ++j) {
+			for (size_t i = 0; i < Nx - 1; ++i) {
+				double h0 = terrain.getElevation(i, j);
+				double h1 = terrain.getElevation(i + 1, j);
+				double h2 = terrain.getElevation(i + 1, j + 1);
+				double h3 = terrain.getElevation(i, j + 1);
 
-	// 				if (zLevels.empty()) {
-	// 					continue;
-	// 				}
+				double h_max = std::max({h0, h1, h2, h3});
 
-	// 				for (size_t k = 0; k < zLevels.size() - 1; ++k) {
-	// 					double z_top = zLevels[k];
-	// 					double z_bot = zLevels[k + 1];
+				size_t k_start = 0;
+				while (k_start + 1 < heights.size() && heights[k_start + 1] <= h_max) {
+					k_start++;
+				}
 
-	// 					bool isBottomCell = (h0 > z_bot || h1 > z_bot || h4 > z_bot || h5 > z_bot);
+				if (k_start + 1 >= heights.size())
+					continue;
 
-	// 					double z0 = isBottomCell ? h0 : z_bot;
-	// 					double z1 = isBottomCell ? h1 : z_bot;
-	// 					double z4 = isBottomCell ? h4 : z_bot;
-	// 					double z5 = isBottomCell ? h5 : z_bot;
+				for (size_t k = k_start; k < Nz; ++k) {
+					Cell cell;
+					cell.id = mesh.cells.size();
+					bool isBottom = (k == k_start);
 
-	// 					Vector v0 = Vector(i * dx, j * dy, z0);
-	// 					Vector v1 = Vector((i + 1) * dx, j * dy, z1);
-	// 					Vector v2 = Vector((i + 1) * dx, j * dy, z_top);
-	// 					Vector v3 = Vector(i * dx, j * dy, z_top);
-	// 					Vector v4 = Vector(i * dx, (j + 1) * dy, z4);
-	// 					Vector v5 = Vector((i + 1) * dx, (j + 1) * dy, z5);
-	// 					Vector v6 = Vector((i + 1) * dx, (j + 1) * dy, z_top);
-	// 					Vector v7 = Vector(i * dx, (j + 1) * dy, z_top);
+					size_t v0 = isBottom ? getTerrainVertex(i, j) : getLevelVertex(i, j, k);
+					size_t v1 = isBottom ? getTerrainVertex(i + 1, j) : getLevelVertex(i + 1, j, k);
+					size_t v2 = isBottom ? getTerrainVertex(i + 1, j + 1) : getLevelVertex(i + 1, j + 1, k);
+					size_t v3 = isBottom ? getTerrainVertex(i, j + 1) : getLevelVertex(i, j + 1, k);
 
-	// 					Vector p0 = mesh.getOrAddVertex(v0, verticesSet);
-	// 					Vector p1 = mesh.getOrAddVertex(v1, verticesSet);
-	// 					Vector p2 = mesh.getOrAddVertex(v2, verticesSet);
-	// 					Vector p3 = mesh.getOrAddVertex(v3, verticesSet);
-	// 					Vector p4 = mesh.getOrAddVertex(v4, verticesSet);
-	// 					Vector p5 = mesh.getOrAddVertex(v5, verticesSet);
-	// 					Vector p6 = mesh.getOrAddVertex(v6, verticesSet);
-	// 					Vector p7 = mesh.getOrAddVertex(v7, verticesSet);
+					size_t v4 = getLevelVertex(i, j, k + 1);
+					size_t v5 = getLevelVertex(i + 1, j, k + 1);
+					size_t v6 = getLevelVertex(i + 1, j + 1, k + 1);
+					size_t v7 = getLevelVertex(i, j + 1, k + 1);
 
-	// 					Face faceTop({p3, p2, p6, p7});
-	// 					Face faceNorth({p4, p5, p6, p7});
-	// 					Face faceSouth({p0, p1, p2, p3});
-	// 					Face faceEast({p1, p2, p6, p5});
-	// 					Face faceWest({p0, p3, p7, p4});
+					cell.verticesIdx = {v0, v1, v2, v3, v4, v5, v6, v7};
+					
+					mesh.cells.push_back(cell);
 
-	// 					Face fTop = mesh.getOrAddFace(faceTop, facesSet, cellCount);
-	// 					Face fNorth = mesh.getOrAddFace(faceNorth, facesSet, cellCount);
-	// 					Face fSouth = mesh.getOrAddFace(faceSouth, facesSet, cellCount);
-	// 					Face fEast = mesh.getOrAddFace(faceEast, facesSet, cellCount);
-	// 					Face fWest = mesh.getOrAddFace(faceWest, facesSet, cellCount);
-	// 					Cell cell;
-	// 					cell.id = cellCount;
-	// 					cell.groundHeight = (h0 + h1 + h4 + h5) / 4.0;
-	// 					cell.verticesIdx = {p0.id, p1.id, p2.id, p3.id, p4.id, p5.id, p6.id, p7.id};
+					FaceType wType = (i == 0) ? FaceType::West : FaceType::Bottom;
+					FaceType eType = (i == Nx - 2) ? FaceType::East : FaceType::Bottom;
+					FaceType sType = (j == 0) ? FaceType::South : FaceType::Bottom;
+					FaceType nType = (j == Ny - 2) ? FaceType::North : FaceType::Bottom;
 
-	// 					if (isBottomCell) {
-	// 						Face faceB1({v0, v1, v5});
-	// 						Face faceB2({v0, v5, v4});
-	// 						Face fB1 = mesh.getOrAddFace(faceB1, facesSet, cellCount);
-	// 						Face fB2 = mesh.getOrAddFace(faceB2, facesSet, cellCount);
-	// 						cell.facesIdx = {fTop.id, fNorth.id, fSouth.id, fEast.id, fWest.id, fB1.id, fB2.id};
-	// 					} else {
-	// 						Face fBot = mesh.getOrAddFace(Face({v0, v1, v5, v4}), facesSet, cellCount);
-	// 						cell.facesIdx = {fTop.id, fNorth.id, fSouth.id, fEast.id, fWest.id, fBot.id};
-	// 					}
+					addFaceToMesh(cell.id, {v0, v4, v7, v3}, wType);
+					addFaceToMesh(cell.id, {v1, v2, v6, v5}, eType);
+					addFaceToMesh(cell.id, {v0, v1, v5, v4}, sType);
+					addFaceToMesh(cell.id, {v3, v7, v6, v2}, nType);
+					addFaceToMesh(cell.id, {v4, v5, v6, v7}, FaceType::Top);
 
-	// 					cell.build(mesh.vertices, mesh.faces);
+					if (isBottom) {
+						addFaceToMesh(cell.id, {v0, v3, v2}, FaceType::Bottom);
+						addFaceToMesh(cell.id, {v0, v2, v1}, FaceType::Bottom);
+					} else {
+						addFaceToMesh(cell.id, {v0, v3, v2, v1}, FaceType::Bottom);
+					}
+				}
+			}
+		}
 
-	// 					std::cout << std::format("id {}: center=({:.1f},{:.1f},{:.1f}), volume {:.3f}", cell.id,
-	// 											 cell.center.x, cell.center.y, cell.center.z, cell.volume)
-	// 							  << std::endl;
+		mesh.cellCount = mesh.cells.size();
 
-	// 					mesh.cells.push_back(cell);
-	// 					cellCount++;
-	// 				}
-	// 			}
-	// 		}
+#pragma omp parallel for
+		for (Cell &cell : mesh.getCells()) {
+			cell.build(mesh.vertices, mesh.faces);
+		}
 
-	// 		return mesh;
-	// 	}
+		for (size_t fIdx = 0; fIdx < mesh.faces.size(); ++fIdx) {
+			Face &f = mesh.faces[fIdx];
+			if (f.cellL != Vector::ID_NONE && f.cellR != Vector::ID_NONE)
+				continue;
+
+			bool isLeftMissing = (f.cellL == Vector::ID_NONE);
+			size_t innerIdx = isLeftMissing ? f.cellR : f.cellL;
+			const Cell &inner = mesh.cells[innerIdx];
+
+			Cell ghost = Cell::Ghost(mesh.cells.size(), inner, f);
+			mesh.cells.push_back(ghost);
+
+			if (isLeftMissing)
+				f.cellL = ghost.id;
+			else
+				f.cellR = ghost.id;
+		}
+
+		mesh.vertices.shrink_to_fit();
+		mesh.faces.shrink_to_fit();
+		mesh.cells.shrink_to_fit();
+
+		return mesh;
+	}
 };

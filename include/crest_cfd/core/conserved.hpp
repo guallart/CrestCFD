@@ -42,7 +42,7 @@ struct Conserved {
 		return U;
 	}
 
-	static double EqPressure(double z) {
+	static double AdiabaticEqPressure(double z) {
 		constexpr double R = UNIVERSAL_GAS_CONSTANT / AIR_MOLAR_MASS;
 		constexpr double g = GRAVITY;
 		constexpr double T0 = TEMPERATURE_SEA_LEVEL;
@@ -53,7 +53,7 @@ struct Conserved {
 		return p0 * std::pow(base, GAMMA / (GAMMA - 1.0));
 	}
 
-	static double EqRho(double z) {
+	static double AdiabaticEqRho(double z) {
 		constexpr double R = UNIVERSAL_GAS_CONSTANT / AIR_MOLAR_MASS;
 		constexpr double g = GRAVITY;
 		constexpr double T0 = TEMPERATURE_SEA_LEVEL;
