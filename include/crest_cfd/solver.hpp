@@ -261,12 +261,112 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 		}
 	}
 
+	void computeWALEViscosity(double mu_lam = 1.0e-5, double Cw = 0.325) {
+#pragma omp parallel for
+		for (size_t i = 0; i < mesh.cellCount; ++i) {
+			Cell &c = mesh.cells[i];
+
+			// Velocity gradient tensor g_{ij}
+			double g[3][3] = {{c.grads.u.x, c.grads.u.y, c.grads.u.z},
+							  {c.grads.v.x, c.grads.v.y, c.grads.v.z},
+							  {c.grads.w.x, c.grads.w.y, c.grads.w.z}};
+
+			// Squared velocity gradient tensor g^2_{ij}
+			double g2[3][3] = {{0.0}};
+			for (int row = 0; row < 3; ++row) {
+				for (int col = 0; col < 3; ++col) {
+					g2[row][col] = g[row][0] * g[0][col] + g[row][1] * g[1][col] + g[row][2] * g[2][col];
+				}
+			}
+
+			// Trace of g^2
+			double g2_kk = g2[0][0] + g2[1][1] + g2[2][2];
+
+			// S_{ij} (Strain rate tensor) and S^d_{ij} (Traceless symmetric part of g^2)
+			double S[3][3], Sd[3][3];
+			double S_sq = 0.0, Sd_sq = 0.0; // Invariants (S_{ij} S_{ij} and S^d_{ij} S^d_{ij})
+
+			for (int row = 0; row < 3; ++row) {
+				for (int col = 0; col < 3; ++col) {
+					S[row][col] = 0.5 * (g[row][col] + g[col][row]);
+					S_sq += S[row][col] * S[row][col];
+
+					double delta = (row == col) ? 1.0 : 0.0;
+					Sd[row][col] = 0.5 * (g2[row][col] + g2[col][row]) - (1.0 / 3.0) * delta * g2_kk;
+					Sd_sq += Sd[row][col] * Sd[row][col];
+				}
+			}
+
+			double mu_t = 0.0;
+			double denom = std::pow(S_sq, 2.5) + std::pow(Sd_sq, 1.25) + EPSILON;
+
+			if (denom > EPSILON) {
+				double num = std::pow(Sd_sq, 1.5);
+				double delta_filter = std::cbrt(c.volume);
+				double nu_t = std::pow(Cw * delta_filter, 2) * (num / denom);
+				mu_t = c.prim.rho * nu_t;
+			}
+
+			c.mu_eff = mu_lam + mu_t;
+		}
+	}
+
+	void computeViscousFluxes() {
+#pragma omp parallel for
+		for (Face &f : mesh.faces) {
+			const Cell &cL = mesh.cells[f.cellL];
+			const Cell &cR = mesh.cells[f.cellR];
+
+			// Interpolate variables to face (simple arithmetic mean for basic meshes)
+			double mu_f = 0.5 * (cL.mu_eff + cR.mu_eff);
+			double u_f = 0.5 * (cL.prim.u + cR.prim.u);
+			double v_f = 0.5 * (cL.prim.v + cR.prim.v);
+			double w_f = 0.5 * (cL.prim.w + cR.prim.w);
+
+			// Average gradients at the face
+			Vector grad_u = 0.5 * (cL.grads.u + cR.grads.u);
+			Vector grad_v = 0.5 * (cL.grads.v + cR.grads.v);
+			Vector grad_w = 0.5 * (cL.grads.w + cR.grads.w);
+
+			// Divergence of velocity
+			double div_V = grad_u.x + grad_v.y + grad_w.z;
+
+			// Viscous Stress Tensor components (tau_ij = mu * (2S_ij - 2/3 delta_ij div(V)))
+			Vector tau_x(mu_f * (2.0 * grad_u.x - (2.0 / 3.0) * div_V), mu_f * (grad_u.y + grad_v.x),
+						 mu_f * (grad_u.z + grad_w.x));
+
+			Vector tau_y(tau_x.y, // Symmetric
+						 mu_f * (2.0 * grad_v.y - (2.0 / 3.0) * div_V), mu_f * (grad_v.z + grad_w.y));
+
+			Vector tau_z(tau_x.z, // Symmetric
+						 tau_y.z, // Symmetric
+						 mu_f * (2.0 * grad_w.z - (2.0 / 3.0) * div_V));
+
+			// Project stress tensor onto face normal vector
+			double tau_nx = tau_x.dot(f.normal);
+			double tau_ny = tau_y.dot(f.normal);
+			double tau_nz = tau_z.dot(f.normal);
+
+			// Work done by viscous stresses (adds to energy flux)
+			double viscous_work = u_f * tau_nx + v_f * tau_ny + w_f * tau_nz;
+
+			f.flux.rho -= 0.0;
+			f.flux.ru -= tau_nx;
+			f.flux.rv -= tau_ny;
+			f.flux.rw -= tau_nz;
+			f.flux.E -= viscous_work; // Note: Fourier heat flux (-k dT/dn) should also be added here later
+			f.flux.rphi -= 0.0;
+		}
+	}
+
 	void computeResiduals() {
 		applyBoundaryConditions();
 		computeGradients();
 		computeSlopeLimiters();
 		reconstructAtFaces();
 		riemannSolver.computeFluxes(mesh);
+		computeWALEViscosity();
+		computeViscousFluxes();
 	}
 
 	void applyRKStage(double dt, double alpha, double beta) {

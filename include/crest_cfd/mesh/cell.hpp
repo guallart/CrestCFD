@@ -60,6 +60,7 @@ class Cell {
 	Gradients grads;
 	size_t innerCellIdx; // only for ghost cells
 	std::vector<Vector> lsCoeffs; // coefficients of the least square gratiends calculation
+	double mu_eff = 0.0; // for WALE model
 
 	Cell() {}
 

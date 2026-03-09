@@ -24,9 +24,10 @@ int main() {
 
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Nz, Lx, Ly, Lz);
 
-	auto initFn = [](const Vector &) -> Conserved {
-		Conserved U(1.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-		U.E = U.getEnergy(1.0);
+	auto initFn = [Lz](const Vector &pos) -> Conserved {
+		Conserved U(1.0, pos.z / Lz, 0.0, 0.0, 0.0, 0.0);
+		constexpr double pressure = 100.0;
+		U.E = U.getEnergy(pressure);
 		return U;
 	};
 
@@ -42,7 +43,7 @@ int main() {
 	bcMap[FaceType::South] = PeriodicBC(mesh, Vector(0.0, Ly, 0.0));
 	std::vector<BoundaryPatch> boundaryPatches = getBoundaryPatches(bcMap, mesh);
 
-	RusanovSolver riemannSolver;
+	HLLCSolver riemannSolver;
 	NoSource sourceTerm;
 
 	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
