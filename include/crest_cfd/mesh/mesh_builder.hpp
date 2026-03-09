@@ -1,9 +1,9 @@
 #pragma once
 
+#include "crest_cfd/config.hpp"
 #include "crest_cfd/core/math.hpp"
 #include "crest_cfd/core/vector.hpp"
 #include "crest_cfd/mesh/face.hpp"
-#include "crest_cfd/config.hpp"
 #include "crest_cfd/mesh/mesh.hpp"
 
 #include <cassert>
@@ -221,7 +221,6 @@ class MeshBuilder {
 
 	static Mesh TerrainMesh(const Terrain &terrain, std::vector<double> heights) {
 		Mesh mesh;
-
 		std::sort(heights.begin(), heights.end());
 		size_t Nx = terrain.Nx;
 		size_t Ny = terrain.Ny;
@@ -230,30 +229,21 @@ class MeshBuilder {
 		mesh.cells.reserve((Nx - 1) * (Ny - 1) * Nz);
 		mesh.vertices.reserve(Nx * Ny * (Nz + 1));
 
-		std::vector<size_t> terrainVertices(Nx * Ny, ID_NONE);
-		std::vector<size_t> levelVertices(Nx * Ny * (Nz + 1), ID_NONE);
+		auto v_idx = [&](size_t i, size_t j, size_t k) { return i + j * Nx + k * Nx * Ny; };
 
-		auto getTerrainVertex = [&](size_t i, size_t j) -> size_t {
-			size_t idx = i + j * Nx;
-			if (terrainVertices[idx] == ID_NONE) {
-				terrainVertices[idx] = mesh.vertices.size();
-				Vector v(terrain.xMin + i * terrain.dx, terrain.yMin + j * terrain.dy, terrain.getElevation(i, j));
-				v.setId(terrainVertices[idx]);
-				mesh.vertices.push_back(v);
-			}
-			return terrainVertices[idx];
-		};
+		// Generate ALL vertices, snapping those below ground up to the terrain surface
+		for (size_t k = 0; k < Nz + 1; ++k) {
+			for (size_t j = 0; j < Ny; ++j) {
+				for (size_t i = 0; i < Nx; ++i) {
+					double elevation = terrain.getElevation(i, j);
+					double z = std::max(heights[k], elevation);
 
-		auto getLevelVertex = [&](size_t i, size_t j, size_t k) -> size_t {
-			size_t idx = i + j * Nx + k * Nx * Ny;
-			if (levelVertices[idx] == ID_NONE) {
-				levelVertices[idx] = mesh.vertices.size();
-				Vector v(terrain.xMin + i * terrain.dx, terrain.yMin + j * terrain.dy, heights[k]);
-				v.setId(levelVertices[idx]);
-				mesh.vertices.push_back(v);
+					Vector v(terrain.xMin + i * terrain.dx, terrain.yMin + j * terrain.dy, z);
+					v.setId(mesh.vertices.size());
+					mesh.vertices.push_back(v);
+				}
 			}
-			return levelVertices[idx];
-		};
+		}
 
 		std::unordered_map<Face, size_t> faceMap;
 
@@ -273,65 +263,77 @@ class MeshBuilder {
 				newFace.setId(faceId);
 				newFace.cellL = cellId;
 				newFace.type = borderType;
-
 				mesh.faces.push_back(newFace);
 				faceMap[newFace] = faceId;
 				mesh.cells[cellId].facesIdx.push_back(faceId);
 			}
 		};
 
-		for (size_t j = 0; j < Ny - 1; ++j) {
-			for (size_t i = 0; i < Nx - 1; ++i) {
-				double h0 = terrain.getElevation(i, j);
-				double h1 = terrain.getElevation(i + 1, j);
-				double h2 = terrain.getElevation(i + 1, j + 1);
-				double h3 = terrain.getElevation(i, j + 1);
+		// Helper: returns true if a lateral face is fully collapsed (zero height, no volume contribution)
+		auto isCollapsedLateral = [&](size_t bot0, size_t bot1, size_t top0, size_t top1) {
+			return mesh.vertices[top0].z <= mesh.vertices[bot0].z && mesh.vertices[top1].z <= mesh.vertices[bot1].z;
+		};
 
-				double h_max = std::max({h0, h1, h2, h3});
+		// Build Cells
+		for (size_t k = 0; k < Nz; ++k) {
+			for (size_t j = 0; j < Ny - 1; ++j) {
+				for (size_t i = 0; i < Nx - 1; ++i) {
+					size_t v0 = v_idx(i, j, k);
+					size_t v1 = v_idx(i + 1, j, k);
+					size_t v2 = v_idx(i + 1, j + 1, k);
+					size_t v3 = v_idx(i, j + 1, k);
+					size_t v4 = v_idx(i, j, k + 1);
+					size_t v5 = v_idx(i + 1, j, k + 1);
+					size_t v6 = v_idx(i + 1, j + 1, k + 1);
+					size_t v7 = v_idx(i, j + 1, k + 1);
 
-				size_t k_start = 0;
-				while (k_start + 1 < heights.size() && heights[k_start + 1] <= h_max) {
-					k_start++;
-				}
+					// Skip cells that are entirely compressed underground (zero volume)
+					if (mesh.vertices[v4].z <= mesh.vertices[v0].z && mesh.vertices[v5].z <= mesh.vertices[v1].z &&
+						mesh.vertices[v6].z <= mesh.vertices[v2].z && mesh.vertices[v7].z <= mesh.vertices[v3].z) {
+						continue;
+					}
 
-				if (k_start + 1 >= heights.size())
-					continue;
-
-				for (size_t k = k_start; k < Nz; ++k) {
 					Cell cell;
 					cell.id = mesh.cells.size();
-					bool isBottom = (k == k_start);
-
-					size_t v0 = isBottom ? getTerrainVertex(i, j) : getLevelVertex(i, j, k);
-					size_t v1 = isBottom ? getTerrainVertex(i + 1, j) : getLevelVertex(i + 1, j, k);
-					size_t v2 = isBottom ? getTerrainVertex(i + 1, j + 1) : getLevelVertex(i + 1, j + 1, k);
-					size_t v3 = isBottom ? getTerrainVertex(i, j + 1) : getLevelVertex(i, j + 1, k);
-
-					size_t v4 = getLevelVertex(i, j, k + 1);
-					size_t v5 = getLevelVertex(i + 1, j, k + 1);
-					size_t v6 = getLevelVertex(i + 1, j + 1, k + 1);
-					size_t v7 = getLevelVertex(i, j + 1, k + 1);
-
 					cell.verticesIdx = {v0, v1, v2, v3, v4, v5, v6, v7};
-
 					mesh.cells.push_back(cell);
 
-					FaceType wType = (i == 0) ? FaceType::West : FaceType::Bottom;
-					FaceType eType = (i == Nx - 2) ? FaceType::East : FaceType::Bottom;
-					FaceType sType = (j == 0) ? FaceType::South : FaceType::Bottom;
-					FaceType nType = (j == Ny - 2) ? FaceType::North : FaceType::Bottom;
+					FaceType wType = (i == 0) ? FaceType::West : FaceType::Interior;
+					FaceType eType = (i == Nx - 2) ? FaceType::East : FaceType::Interior;
+					FaceType sType = (j == 0) ? FaceType::South : FaceType::Interior;
+					FaceType nType = (j == Ny - 2) ? FaceType::North : FaceType::Interior;
 
-					addFaceToMesh(cell.id, {v0, v4, v7, v3}, wType);
-					addFaceToMesh(cell.id, {v1, v2, v6, v5}, eType);
-					addFaceToMesh(cell.id, {v0, v1, v5, v4}, sType);
-					addFaceToMesh(cell.id, {v3, v7, v6, v2}, nType);
+					// Lateral faces: only add if not fully collapsed by terrain clamping
+					// West
+					if (!isCollapsedLateral(v0, v3, v4, v7))
+						addFaceToMesh(cell.id, {v0, v4, v7, v3}, wType);
+
+					// East
+					if (!isCollapsedLateral(v1, v2, v5, v6))
+						addFaceToMesh(cell.id, {v1, v2, v6, v5}, eType);
+
+					// South
+					if (!isCollapsedLateral(v0, v1, v4, v5))
+						addFaceToMesh(cell.id, {v0, v1, v5, v4}, sType);
+
+					// North
+					if (!isCollapsedLateral(v3, v2, v7, v6))
+						addFaceToMesh(cell.id, {v3, v7, v6, v2}, nType);
+
+					// Top face (always a flat quad at the layer boundary)
 					addFaceToMesh(cell.id, {v4, v5, v6, v7}, FaceType::Top);
 
-					if (isBottom) {
-						addFaceToMesh(cell.id, {v0, v3, v2}, FaceType::Bottom);
-						addFaceToMesh(cell.id, {v0, v2, v1}, FaceType::Bottom);
+					// Bottom face: triangulate consistently using shorter diagonal
+					// to avoid non-planar quad artifacts on terrain-snapped cells
+					double diag02 = (mesh.vertices[v2] - mesh.vertices[v0]).norm();
+					double diag13 = (mesh.vertices[v3] - mesh.vertices[v1]).norm();
+
+					if (diag02 <= diag13) {
+						addFaceToMesh(cell.id, {v0, v1, v2}, FaceType::Bottom);
+						addFaceToMesh(cell.id, {v0, v2, v3}, FaceType::Bottom);
 					} else {
-						addFaceToMesh(cell.id, {v0, v3, v2, v1}, FaceType::Bottom);
+						addFaceToMesh(cell.id, {v0, v1, v3}, FaceType::Bottom);
+						addFaceToMesh(cell.id, {v1, v2, v3}, FaceType::Bottom);
 					}
 				}
 			}
@@ -344,10 +346,16 @@ class MeshBuilder {
 			cell.build(mesh.vertices, mesh.faces);
 		}
 
+		// Create Ghost Cells for all boundary faces
 		for (size_t fIdx = 0; fIdx < mesh.faces.size(); ++fIdx) {
 			Face &f = mesh.faces[fIdx];
 			if (f.cellL != ID_NONE && f.cellR != ID_NONE)
 				continue;
+
+			// Exposed interior faces are terrain cliff walls — treat as Terrain boundary
+			if (f.type == FaceType::Interior) {
+				f.type = FaceType::Bottom;
+			}
 
 			bool isLeftMissing = (f.cellL == ID_NONE);
 			size_t innerIdx = isLeftMissing ? f.cellR : f.cellL;

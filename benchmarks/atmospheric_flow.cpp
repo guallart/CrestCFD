@@ -55,7 +55,7 @@ int main() {
 	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
 
 	SimulationConfig config;
-	config.endTime = 15.0;
+	config.endTime = 5.0;
 	config.outputInterval = 0.02;
 	config.outputDirectory = "./runs/atmospheric_flow/";
 	config.outputPrefix = "atmospheric_flow";
