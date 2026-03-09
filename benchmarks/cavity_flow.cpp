@@ -24,7 +24,7 @@ int main() {
 
 	Mesh mesh = MeshBuilder::RegularMesh(Nx, Ny, Nz, Lx, Ly, Lz);
 
-	auto initFn = [](const Vector &) -> Conserved { return Conserved(1.0, 0.0, 0.0, 0.0, 100.0 / (GAMMA - 1.0), 0.0); };
+	auto initFn = [](const Vector &) -> Conserved { return Conserved(1.0, 0.0, 0.0, 0.0, 10000.0 / (GAMMA - 1.0), 0.0); };
 	initializeMesh(initFn, mesh);
 
 	auto velocityFn = [](const Vector &) -> Vector { return Vector(1.0, 0.0, 0.0); };
@@ -40,19 +40,19 @@ int main() {
 
 	std::vector<BoundaryPatch> boundaryPatches = getBoundaryPatches(bcMap, mesh);
 
-	RusanovSolver riemannSolver;
+	HLLCSolver riemannSolver;
 	NoSource sourceTerm;
 
 	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
 
 	SimulationConfig config;
-	config.endTime = 3.0;
-	config.outputInterval = 0.1;
+	config.endTime = 20.0;
+	config.outputInterval = 1.0;
 	config.outputDirectory = "./runs/cavity_flow/";
 	config.outputPrefix = "cavity_flow";
 	config.logFilename = "cavity_flow_magnitudes.csv";
-	config.consoleOutputInterval = 50;
-	config.nanCheckInterval = 100;
+	config.consoleOutputInterval = 200;
+	config.nanCheckInterval = 200;
 	config.outputFormat = OutputFormat::VTU;
 
 	solver.run(config);
