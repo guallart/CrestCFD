@@ -30,8 +30,9 @@ CAVITY_FLOW_BIN      := $(BUILD_DIR)/cavity_flow
 KELVIN_HELMHOLTZ_BIN := $(BUILD_DIR)/kelvin_helmholtz
 TAYLOR_GREEN_BIN := $(BUILD_DIR)/taylor_green
 ATMOSPHERIC_FLOW_BIN := $(BUILD_DIR)/atmospheric_flow
+COUETTE_BIN := $(BUILD_DIR)/couette
 
-.PHONY: all run clean test cavity_flow kelvin_helmholtz taylor_green atmospheric_flow
+.PHONY: all run clean test cavity_flow kelvin_helmholtz taylor_green atmospheric_flow couette
 
 all: $(BIN)
 
@@ -60,6 +61,10 @@ taylor_green: $(TAYLOR_GREEN_BIN)
 atmospheric_flow: $(ATMOSPHERIC_FLOW_BIN)
 	@mkdir -p $(RUNS_DIR)/atmospheric_flow
 	./$(ATMOSPHERIC_FLOW_BIN)
+
+couette: $(COUETTE_BIN)
+	@mkdir -p $(RUNS_DIR)/couette
+	./$(COUETTE_BIN)
 
 $(BUILD_DIR)/%: $(BENCH_DIR)/%.cpp $(HEADERS)
 	@mkdir -p $(BUILD_DIR)
