@@ -312,7 +312,7 @@ class MeshBuilder {
 					size_t v7 = getLevelVertex(i, j + 1, k + 1);
 
 					cell.verticesIdx = {v0, v1, v2, v3, v4, v5, v6, v7};
-					
+
 					mesh.cells.push_back(cell);
 
 					FaceType wType = (i == 0) ? FaceType::West : FaceType::Bottom;

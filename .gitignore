@@ -3,6 +3,7 @@ bin/
 build/
 dist/
 runs/
+data/
 *.out
 
 # Object files and archives

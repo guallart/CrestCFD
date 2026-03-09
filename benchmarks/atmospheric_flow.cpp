@@ -13,24 +13,18 @@
 #include <format>
 
 int main() {
-	Terrain terrain = Terrain::LoadFromAsc("./data/elevation_cropped.asc");
+	Terrain terrain = Terrain::LoadFromAsc("./data/anayet_lowlowres.asc");
 
 	double Lz = terrain.zMax - terrain.zMin;
-	size_t Nz = 50;
-	double amplitude = 10.0 * Lz;
+	size_t Nz = 30;
+	double amplitude = 2.0 * Lz;
 	double zMin = terrain.zMin - 10.0;
 	double zMax = zMin + amplitude;
-	double minSpacing = 10.0;
+	double minSpacing = terrain.dx * 0.1;
 	auto heights = quadspace(zMin, zMax, Nz, minSpacing);
 
 	Mesh mesh = MeshBuilder::TerrainMesh(terrain, heights);
-
-	Vector velocity(10.0, 0.0, 0.0);
-	auto meshInitFn = [velocity](const Vector &pos) {
-		return adiabaticEqWithVelocityInit(pos, velocity);
-	};
-	initializeMesh(meshInitFn, mesh);
-
+	
 	auto velocityFn = [zMax](const Vector &position) -> Vector {
 		constexpr double alpha = 0.3;
 		constexpr double zref = 100.0;
@@ -41,6 +35,11 @@ int main() {
 
 		return Vector(u, 0.0, 0.0);
 	};
+
+	auto meshInitFn = [velocityFn](const Vector &pos) {
+		return adiabaticEqWithVelocityInit(pos, velocityFn(pos));
+	};
+	initializeMesh(meshInitFn, mesh);
 
 	std::unordered_map<FaceType, AnyBC> bcMap;
 	bcMap[FaceType::Top] = SlipWallBC();
