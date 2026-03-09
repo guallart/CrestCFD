@@ -3,6 +3,7 @@
 #include "crest_cfd/core/math.hpp"
 #include "crest_cfd/core/vector.hpp"
 #include "crest_cfd/mesh/face.hpp"
+#include "crest_cfd/config.hpp"
 #include "crest_cfd/mesh/mesh.hpp"
 
 #include <cassert>
@@ -229,12 +230,12 @@ class MeshBuilder {
 		mesh.cells.reserve((Nx - 1) * (Ny - 1) * Nz);
 		mesh.vertices.reserve(Nx * Ny * (Nz + 1));
 
-		std::vector<size_t> terrainVertices(Nx * Ny, Vector::ID_NONE);
-		std::vector<size_t> levelVertices(Nx * Ny * (Nz + 1), Vector::ID_NONE);
+		std::vector<size_t> terrainVertices(Nx * Ny, ID_NONE);
+		std::vector<size_t> levelVertices(Nx * Ny * (Nz + 1), ID_NONE);
 
 		auto getTerrainVertex = [&](size_t i, size_t j) -> size_t {
 			size_t idx = i + j * Nx;
-			if (terrainVertices[idx] == Vector::ID_NONE) {
+			if (terrainVertices[idx] == ID_NONE) {
 				terrainVertices[idx] = mesh.vertices.size();
 				Vector v(terrain.xMin + i * terrain.dx, terrain.yMin + j * terrain.dy, terrain.getElevation(i, j));
 				v.setId(terrainVertices[idx]);
@@ -245,7 +246,7 @@ class MeshBuilder {
 
 		auto getLevelVertex = [&](size_t i, size_t j, size_t k) -> size_t {
 			size_t idx = i + j * Nx + k * Nx * Ny;
-			if (levelVertices[idx] == Vector::ID_NONE) {
+			if (levelVertices[idx] == ID_NONE) {
 				levelVertices[idx] = mesh.vertices.size();
 				Vector v(terrain.xMin + i * terrain.dx, terrain.yMin + j * terrain.dy, heights[k]);
 				v.setId(levelVertices[idx]);
@@ -345,10 +346,10 @@ class MeshBuilder {
 
 		for (size_t fIdx = 0; fIdx < mesh.faces.size(); ++fIdx) {
 			Face &f = mesh.faces[fIdx];
-			if (f.cellL != Vector::ID_NONE && f.cellR != Vector::ID_NONE)
+			if (f.cellL != ID_NONE && f.cellR != ID_NONE)
 				continue;
 
-			bool isLeftMissing = (f.cellL == Vector::ID_NONE);
+			bool isLeftMissing = (f.cellL == ID_NONE);
 			size_t innerIdx = isLeftMissing ? f.cellR : f.cellL;
 			const Cell &inner = mesh.cells[innerIdx];
 

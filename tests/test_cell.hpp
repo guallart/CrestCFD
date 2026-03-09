@@ -114,7 +114,7 @@ void testCellGhostGeneration() {
 	boundaryFace.id = 10;
 	boundaryFace.center = Vector(1.0, 0.5, 0.5);
 	boundaryFace.cellL = inner.id;
-	boundaryFace.cellR = Vector::ID_NONE;
+	boundaryFace.cellR = ID_NONE;
 
 	size_t ghostId = 99;
 	Cell ghost = Cell::Ghost(ghostId, inner, boundaryFace);

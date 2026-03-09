@@ -47,7 +47,7 @@ void testMeshConnectivity() {
 			assert(fIdx < faceCount && "Face index should be valid");
 			assert(face.cellL < totalCellCount && "Face cellL should be valid");
 			assert(face.cellR < totalCellCount && "Face cellR should be valid");
-			assert((face.cellL != Vector::ID_NONE && face.cellR != Vector::ID_NONE) && "Face should reference two valid cells");
+			assert((face.cellL != ID_NONE && face.cellR != ID_NONE) && "Face should reference two valid cells");
 			assert((face.cellL == cell.id || face.cellR == cell.id) && "Face should reference the current cell");
 
 			double dist = (face.center - cell.center).norm();

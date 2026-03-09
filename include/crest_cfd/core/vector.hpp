@@ -1,5 +1,7 @@
 #pragma once
 
+#include "crest_cfd/config.hpp"
+
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -9,8 +11,6 @@ class Vector {
   public:
 	double x, y, z;
 	mutable size_t id;
-
-	static constexpr size_t ID_NONE = std::numeric_limits<size_t>::max();
 
 	Vector() : x(0.0), y(0.0), z(0.0), id(ID_NONE) {}
 

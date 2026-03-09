@@ -115,7 +115,7 @@ class Cell {
 		ghost.volume = inner.volume;
 		ghost.volumeInv = 1.0 / ghost.volume;
 
-		if (face.cellL == Vector::ID_NONE) {
+		if (face.cellL == ID_NONE) {
 			face.cellL = ghost.id;
 		} else {
 			face.cellR = ghost.id;

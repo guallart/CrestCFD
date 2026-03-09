@@ -8,7 +8,7 @@
 void testVectorBasics() {
 	Vector v1;
 	assert(v1.x == 0 && v1.y == 0 && v1.z == 0);
-	assert(v1.id == Vector::ID_NONE);
+	assert(v1.id == ID_NONE);
 
 	Vector v2(1.0, 2.0, 3.0, 10);
 	assert(v2.x == 1.0 && v2.y == 2.0 && v2.z == 3.0);
