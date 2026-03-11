@@ -11,6 +11,7 @@
 #include "crest_cfd/solver.hpp"
 
 #include <format>
+#include <map>
 
 int main() {
 	Terrain terrain = Terrain::LoadFromAsc("./data/anayet_lowlowres.asc");
@@ -40,8 +41,8 @@ int main() {
 	bcMap[FaceType::Bottom] = NoSlipWallBC();
 	bcMap[FaceType::West] = VelocityInletBC(velocityFn);
 	bcMap[FaceType::East] = OutletBC();
-	bcMap[FaceType::North] = OutletBC();
-	bcMap[FaceType::South] = OutletBC();
+	bcMap[FaceType::North] = SlipWallBC();
+	bcMap[FaceType::South] = SlipWallBC();
 	std::vector<BoundaryPatch> boundaryPatches = getBoundaryPatches(bcMap, mesh);
 
 	HLLCSolver riemannSolver;
@@ -50,13 +51,35 @@ int main() {
 
 	SimulationConfig config;
 	config.endTime = 5.0;
-	config.outputInterval = 0.0001;
+	config.outputInterval = 0.1;
 	config.consoleOutputInterval = 200;
 	config.outputDirectory = "./runs/atmospheric_flow/";
 	config.outputPrefix = "atmospheric_flow";
 	config.logFilename = "atmospheric_flow_magnitudes.csv";
 	config.nanCheckInterval = 200;
 	config.outputFormat = OutputFormat::VTU;
+
+	{
+		constexpr int W = 65;
+		auto row = [&](const std::string &label, const auto &value) {
+			std::cout << std::format("  {:<28}  {}\n", label + ":", value);
+		};
+		auto divider = [&](const std::string &title = "") {
+			if (title.empty())
+				std::cout << "  " << std::string(W, '-') << "\n";
+			else {
+				std::string padded = "-- " + title + " ";
+				std::cout << "  " << padded << std::string(W - padded.size(), '-') << "\n";
+			}
+		};
+
+		divider("Terrain");
+		row("Grid", std::format("{}×{}  (dx={:.2f} m, dy={:.2f} m)", terrain.Nx, terrain.Ny, terrain.dx, terrain.dy));
+		row("Extent X", std::format("{:.1f} – {:.1f} m  (Lx={:.1f} m)", terrain.xMin, terrain.xMin + terrain.Lx, terrain.Lx));
+		row("Extent Y", std::format("{:.1f} – {:.1f} m  (Ly={:.1f} m)", terrain.yMin, terrain.yMin + terrain.Ly, terrain.Ly));
+		row("Elevation",
+			std::format("{:.1f} – {:.1f} m  (relief={:.1f} m)", terrain.zMin, terrain.zMax, terrain.zMax - terrain.zMin));
+	}
 
 	solver.run(config);
 

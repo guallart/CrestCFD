@@ -385,15 +385,21 @@ class MeshBuilder {
 
 					addFaceToMesh(cell.id, {v4, v5, v6, v7}, FaceType::Top);
 
-					double diag02 = (mesh.vertices[v2] - mesh.vertices[v0]).norm();
-					double diag13 = (mesh.vertices[v3] - mesh.vertices[v1]).norm();
+					if (k == 0) {
+						// Triangulate to handle non-planar terrain surface
+						double diag02 = (mesh.vertices[v2] - mesh.vertices[v0]).norm();
+						double diag13 = (mesh.vertices[v3] - mesh.vertices[v1]).norm();
 
-					if (diag02 <= diag13) {
-						addFaceToMesh(cell.id, {v0, v1, v2}, FaceType::Bottom);
-						addFaceToMesh(cell.id, {v0, v2, v3}, FaceType::Bottom);
+						if (diag02 <= diag13) {
+							addFaceToMesh(cell.id, {v0, v1, v2}, FaceType::Bottom);
+							addFaceToMesh(cell.id, {v0, v2, v3}, FaceType::Bottom);
+						} else {
+							addFaceToMesh(cell.id, {v0, v1, v3}, FaceType::Bottom);
+							addFaceToMesh(cell.id, {v1, v2, v3}, FaceType::Bottom);
+						}
 					} else {
-						addFaceToMesh(cell.id, {v0, v1, v3}, FaceType::Bottom);
-						addFaceToMesh(cell.id, {v1, v2, v3}, FaceType::Bottom);
+						// Flat quad — will match the top face of the cell below exactly
+						addFaceToMesh(cell.id, {v0, v1, v2, v3}, FaceType::Interior);
 					}
 				}
 			}

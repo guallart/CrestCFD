@@ -15,18 +15,39 @@ struct SimulationConfig {
 	OutputFormat outputFormat;
 };
 
-void logInfo(const SimulationConfig &config, const Mesh &mesh)
-{
-	std::cout << std::format("Simulation:               {}\n", config.outputPrefix);
-	std::cout << std::format("Number of cells:          {}\n", mesh.getCells().size());
-	std::cout << std::format("Number of ghost cells:    {}\n", mesh.getGhostCells().size());
-	std::cout << std::format("Number of faces:          {}\n", mesh.faces.size());
-	std::cout << std::format("End time:                 {}\n", config.endTime);
-	std::cout << std::format("File output interval:     {}\n", config.outputInterval);
-	std::cout << std::format("Console output interval:  {}\n", config.consoleOutputInterval);
-	std::cout << std::format("NaN check interval:       {}\n", config.nanCheckInterval);
-	std::cout << std::format("Output directory:         {}\n", config.outputDirectory);
-	std::cout << std::format("Log filename:             {}\n", config.logFilename);
-	std::cout << std::format("Output format:            {}\n", getFormat(config.outputFormat));
+void logInfo(const SimulationConfig &config, const Mesh &mesh) {
+	constexpr int W = 65;
+
+	auto row = [&](const std::string &label, const auto &value) {
+		std::cout << std::format("  {:<28}  {}\n", label + ":", value);
+	};
+
+	auto divider = [&](const std::string &title = "") {
+		if (title.empty())
+			std::cout << "  " << std::string(W, '-') << "\n";
+		else {
+			std::string padded = "-- " + title + " ";
+			std::cout << "  " << padded << std::string(W - padded.size(), '-') << "\n";
+		}
+	};
+
+	divider("Mesh");
+	row("Cells", std::format("{}", mesh.getCells().size()));
+	row("Ghost cells", std::format("{}", mesh.getGhostCells().size()));
+	row("Faces", std::format("{}", mesh.faces.size()));
+	row("Vertices", std::format("{}", mesh.vertices.size()));
+
+	divider("Simulation");
+	row("End time", std::format("{} s", config.endTime));
+	row("Output interval", std::format("{} s", config.outputInterval));
+	row("Console interval", std::format("every {} iters", config.consoleOutputInterval));
+	row("NaN check", std::format("every {} iters", config.nanCheckInterval));
+
+	divider("Output");
+	row("Directory", config.outputDirectory);
+	row("Prefix", config.outputPrefix);
+	row("Log file", config.logFilename);
+	row("Format", getFormat(config.outputFormat));
+	divider();
 	std::cout << "\n";
 }
