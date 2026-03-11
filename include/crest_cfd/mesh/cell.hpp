@@ -46,21 +46,22 @@ enum class CellType { Normal, Ghost };
 
 class Cell {
   public:
-	size_t id;
+	size_t id = 0;
 	std::vector<size_t> facesIdx;
 	std::vector<size_t> verticesIdx;
-	double volume;
-	double volumeInv;
-	double groundHeight;
-	double dx, dy, dz;
+	double volume = 0.0;
+	double volumeInv = 0.0;
+	double groundHeight = 0.0;
+	double dx = 0.0, dy = 0.0, dz = 0.0;
 	Vector center;
-	CellType type;
+	CellType type = CellType::Normal;
 	Conserved U;
 	Primitive prim;
 	Gradients grads;
-	size_t innerCellIdx; // only for ghost cells
-	std::vector<Vector> lsCoeffs; // coefficients of the least square gratiends calculation
-	double mu_eff = 0.0; // for WALE model
+	size_t innerCellIdx = std::numeric_limits<size_t>::max();
+	std::vector<Vector> lsCoeffs;
+	double mu_eff = 0.0;
+	double volume_cbrt = 0.0;
 
 	Cell() {}
 
@@ -103,6 +104,7 @@ class Cell {
 
 		volume /= 3.0;
 		volumeInv = 1.0 / volume;
+		volume_cbrt = std::cbrt(volume);
 	}
 
 	static Cell Ghost(size_t newId, const Cell &inner, Face &face) {

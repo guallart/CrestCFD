@@ -79,7 +79,7 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 
 			for (size_t fIdx : cell.facesIdx) {
 				const Face &face = mesh.faces[fIdx];
-				int neighborIdx = (face.cellL == cell.id) ? face.cellR : face.cellL;
+				size_t neighborIdx = (face.cellL == cell.id) ? face.cellR : face.cellL;
 				const Cell &neighbor = mesh.cells[neighborIdx];
 				const Vector dr = cell.center - neighbor.center;
 
@@ -102,7 +102,7 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 
 			for (size_t k = 0; k < cell.facesIdx.size(); ++k) {
 				const Face &face = mesh.faces[cell.facesIdx[k]];
-				int neighborIdx = (face.cellL == cell.id) ? face.cellR : face.cellL;
+				size_t neighborIdx = (face.cellL == cell.id) ? face.cellR : face.cellL;
 				const Cell &neighbor = mesh.cells[neighborIdx];
 
 				Vector dr = neighbor.center - cell.center;
@@ -132,7 +132,7 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 
 			for (size_t fIdx : c.facesIdx) {
 				const Face &f = mesh.faces[fIdx];
-				int neighborIdx = (f.cellL == c.id) ? f.cellR : f.cellL;
+				size_t neighborIdx = (f.cellL == c.id) ? f.cellR : f.cellL;
 				const Cell &neighbour = mesh.cells[neighborIdx];
 
 				cellMins[i].min(neighbour.prim);
@@ -161,12 +161,12 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 					return 1.0;
 				};
 
-				double phi_rho = computeVarLimiter(c.U.rho, c.grads.rho.dot(r_vec), cellMins[i].rho, cellMaxs[i].rho);
-				double phi_u = computeVarLimiter(c.U.ru, c.grads.u.dot(r_vec), cellMins[i].u, cellMaxs[i].u);
-				double phi_v = computeVarLimiter(c.U.rv, c.grads.v.dot(r_vec), cellMins[i].v, cellMaxs[i].v);
-				double phi_w = computeVarLimiter(c.U.rw, c.grads.w.dot(r_vec), cellMins[i].w, cellMaxs[i].w);
-				double phi_p = computeVarLimiter(c.U.E, c.grads.p.dot(r_vec), cellMins[i].p, cellMaxs[i].p);
-				double phi_rphi = computeVarLimiter(c.U.rphi, c.grads.rphi.dot(r_vec), cellMins[i].rphi, cellMaxs[i].rphi);
+				double phi_rho = computeVarLimiter(c.prim.rho, c.grads.rho.dot(r_vec), cellMins[i].rho, cellMaxs[i].rho);
+				double phi_u = computeVarLimiter(c.prim.u, c.grads.u.dot(r_vec), cellMins[i].u, cellMaxs[i].u);
+				double phi_v = computeVarLimiter(c.prim.v, c.grads.v.dot(r_vec), cellMins[i].v, cellMaxs[i].v);
+				double phi_w = computeVarLimiter(c.prim.w, c.grads.w.dot(r_vec), cellMins[i].w, cellMaxs[i].w);
+				double phi_p = computeVarLimiter(c.prim.p, c.grads.p.dot(r_vec), cellMins[i].p, cellMaxs[i].p);
+				double phi_rphi = computeVarLimiter(c.prim.rphi, c.grads.rphi.dot(r_vec), cellMins[i].rphi, cellMaxs[i].rphi);
 
 				double phi_face = std::min({phi_rho, phi_u, phi_v, phi_w, phi_p, phi_rphi});
 				phi_cell = std::min(phi_cell, phi_face);
@@ -193,6 +193,8 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 			WL.w = cL.prim.w + phiL * cL.grads.w.dot(r_L);
 			WL.p = cL.prim.p + phiL * cL.grads.p.dot(r_L);
 			WL.rphi = cL.prim.rphi + phiL * cL.grads.rphi.dot(r_L);
+			WL.rho = std::max(WL.rho, EPSILON);
+			WL.p = std::max(WL.p, EPSILON);
 
 			Vector r_R = f.center - cR.center;
 			Primitive WR;
@@ -202,6 +204,8 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 			WR.w = cR.prim.w + phiR * cR.grads.w.dot(r_R);
 			WR.p = cR.prim.p + phiR * cR.grads.p.dot(r_R);
 			WR.rphi = cR.prim.rphi + phiR * cR.grads.rphi.dot(r_R);
+			WR.rho = std::max(WR.rho, EPSILON);
+			WR.p = std::max(WR.p, EPSILON);
 
 			f.UL.fromPrimitive(WL);
 			f.UR.fromPrimitive(WR);
@@ -220,7 +224,7 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 
 			for (size_t j = 0; j < cell.facesIdx.size(); ++j) {
 				const Face &face = mesh.faces[cell.facesIdx[j]];
-				int neighborIdx = (face.cellL == cell.id) ? face.cellR : face.cellL;
+				size_t neighborIdx = (face.cellL == cell.id) ? face.cellR : face.cellL;
 				const Cell &neighbor = mesh.cells[neighborIdx];
 				const Vector &c_ij = cell.lsCoeffs[j];
 
@@ -262,52 +266,53 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 	}
 
 	void computeWALEViscosity(double mu_lam = 1.0e-5, double Cw = 0.325) {
+		const double Cw2 = Cw * Cw;
+
 #pragma omp parallel for
 		for (size_t i = 0; i < mesh.cellCount; ++i) {
 			Cell &c = mesh.cells[i];
 
-			// Velocity gradient tensor g_{ij}
-			double g[3][3] = {{c.grads.u.x, c.grads.u.y, c.grads.u.z},
-							  {c.grads.v.x, c.grads.v.y, c.grads.v.z},
-							  {c.grads.w.x, c.grads.w.y, c.grads.w.z}};
+			const double g00 = c.grads.u.x, g01 = c.grads.u.y, g02 = c.grads.u.z;
+			const double g10 = c.grads.v.x, g11 = c.grads.v.y, g12 = c.grads.v.z;
+			const double g20 = c.grads.w.x, g21 = c.grads.w.y, g22 = c.grads.w.z;
 
-			// Squared velocity gradient tensor g^2_{ij}
-			double g2[3][3] = {{0.0}};
-			for (int row = 0; row < 3; ++row) {
-				for (int col = 0; col < 3; ++col) {
-					g2[row][col] = g[row][0] * g[0][col] + g[row][1] * g[1][col] + g[row][2] * g[2][col];
-				}
-			}
+			const double g200 = g00 * g00 + g01 * g10 + g02 * g20;
+			const double g201 = g00 * g01 + g01 * g11 + g02 * g21;
+			const double g202 = g00 * g02 + g01 * g12 + g02 * g22;
+			const double g210 = g10 * g00 + g11 * g10 + g12 * g20;
+			const double g211 = g10 * g01 + g11 * g11 + g12 * g21;
+			const double g212 = g10 * g02 + g11 * g12 + g12 * g22;
+			const double g220 = g20 * g00 + g21 * g10 + g22 * g20;
+			const double g221 = g20 * g01 + g21 * g11 + g22 * g21;
+			const double g222 = g20 * g02 + g21 * g12 + g22 * g22;
 
-			// Trace of g^2
-			double g2_kk = g2[0][0] + g2[1][1] + g2[2][2];
+			const double g2_kk = g200 + g211 + g222;
+			const double third_g2_kk = g2_kk / 3.0;
 
-			// S_{ij} (Strain rate tensor) and S^d_{ij} (Traceless symmetric part of g^2)
-			double S[3][3], Sd[3][3];
-			double S_sq = 0.0, Sd_sq = 0.0; // Invariants (S_{ij} S_{ij} and S^d_{ij} S^d_{ij})
+			const double S00 = g00, S11 = g11, S22 = g22;
+			const double S01 = 0.5 * (g01 + g10), S02 = 0.5 * (g02 + g20), S12 = 0.5 * (g12 + g21);
+			const double S_sq = S00 * S00 + S11 * S11 + S22 * S22 + 2.0 * (S01 * S01 + S02 * S02 + S12 * S12);
 
-			for (int row = 0; row < 3; ++row) {
-				for (int col = 0; col < 3; ++col) {
-					S[row][col] = 0.5 * (g[row][col] + g[col][row]);
-					S_sq += S[row][col] * S[row][col];
+			const double Sd00 = g200 - third_g2_kk;
+			const double Sd11 = g211 - third_g2_kk;
+			const double Sd22 = g222 - third_g2_kk;
+			const double Sd01 = 0.5 * (g201 + g210);
+			const double Sd02 = 0.5 * (g202 + g220);
+			const double Sd12 = 0.5 * (g212 + g221);
+			const double Sd_sq = Sd00 * Sd00 + Sd11 * Sd11 + Sd22 * Sd22 + 2.0 * (Sd01 * Sd01 + Sd02 * Sd02 + Sd12 * Sd12);
 
-					double delta = (row == col) ? 1.0 : 0.0;
-					Sd[row][col] = 0.5 * (g2[row][col] + g2[col][row]) - (1.0 / 3.0) * delta * g2_kk;
-					Sd_sq += Sd[row][col] * Sd[row][col];
-				}
-			}
+			const double sqrt_Sd_sq = std::sqrt(Sd_sq);
+			const double sqrt_S_sq = std::sqrt(S_sq);
+			const double num = Sd_sq * sqrt_Sd_sq;
+			const double denom = S_sq * S_sq * sqrt_S_sq + Sd_sq * std::sqrt(sqrt_Sd_sq) + EPSILON;
 
-			double mu_t = 0.0;
-			double denom = std::pow(S_sq, 2.5) + std::pow(Sd_sq, 1.25) + EPSILON;
+			const double nu_t = Cw2 * c.volume_cbrt * c.volume_cbrt * (num / denom);
+			c.mu_eff = mu_lam + c.prim.rho * nu_t;
+		}
 
-			if (denom > EPSILON) {
-				double num = std::pow(Sd_sq, 1.5);
-				double delta_filter = std::cbrt(c.volume);
-				double nu_t = std::pow(Cw * delta_filter, 2) * (num / denom);
-				mu_t = c.prim.rho * nu_t;
-			}
-
-			c.mu_eff = mu_lam + mu_t;
+#pragma omp parallel for
+		for (size_t i = mesh.cellCount; i < mesh.cells.size(); ++i) {
+			mesh.cells[i].mu_eff = mesh.cells[mesh.cells[i].innerCellIdx].mu_eff;
 		}
 	}
 
@@ -454,7 +459,7 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 		size_t iterCount = 0;
 		size_t fileCount = 0;
 
-		logConfig(config);
+		logInfo(config, mesh);
 		SimulationLogger logger(config.endTime);
 
 		while (time <= config.endTime) {
@@ -484,7 +489,6 @@ template <typename SourceTermType, typename RiemannSolverType> class Solver {
 
 			double timeToNextOutput = nextOutputTime - time;
 			dt = updateStep(timeToNextOutput);
-			time += dt;
 			iterCount++;
 		}
 

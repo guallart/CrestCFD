@@ -36,12 +36,12 @@ template <typename T> std::vector<T> quadspace(T start, T end, size_t num, T min
 
 	if (num == 0)
 		return result;
-		
+
 	if (num == 1) {
 		result.push_back(start);
 		return result;
 	}
-	
+
 	if (num == 2) {
 		result.push_back(start);
 		result.push_back(end);
@@ -55,6 +55,11 @@ template <typename T> std::vector<T> quadspace(T start, T end, size_t num, T min
 
 	T d = 2 * (L - static_cast<T>(K) * min_spacing) / static_cast<T>(K * (K - 1));
 
+	if (d < 0) {
+		// min_spacing is too large, fall back to uniform spacing
+		d = 0;
+		min_spacing = L / static_cast<T>(K);
+	}
 	T current_pos = start;
 	T current_spacing = min_spacing;
 

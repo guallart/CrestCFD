@@ -42,7 +42,7 @@ class Face {
 		cellR = ID_NONE;
 	}
 
-	Face(const Vector &v0, const Vector &v1, const Vector &v2, const Vector &v3) : cellL(-1), cellR(-1) {
+	Face(const Vector &v0, const Vector &v1, const Vector &v2, const Vector &v3) : cellL(ID_NONE), cellR(ID_NONE) {
 		Vector diag1 = v2 - v0;
 		Vector diag2 = v3 - v1;
 		Vector crossProd = diag1.cross(diag2);

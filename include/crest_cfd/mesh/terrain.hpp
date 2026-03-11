@@ -20,23 +20,26 @@ class Terrain {
 	double dx, dy;
 	double zMin, zMax;
 	double Lx, Ly;
+	double normalizer;
 	size_t Nx, Ny;
 
 	Terrain() : xMin(0), yMin(0), xMax(0), yMax(0), dx(0), dy(0), zMin(0), zMax(0), Lx(0), Ly(0), Nx(0), Ny(0) {}
 
-	static Terrain FlatTerrain(double xMin, double xMax, double yMin, double yMax, size_t Nx, size_t Ny) {
+	static Terrain FlatTerrain(double xMin, double xMax, double yMin, double yMax, size_t Nx, size_t Ny, double zVal) {
 		Terrain terrain;
 		terrain.xMin = xMin;
 		terrain.xMax = xMax;
 		terrain.yMin = yMin;
 		terrain.yMax = yMax;
+		terrain.Nx = Nx;
+		terrain.Ny = Ny;
 		terrain.Lx = xMax - xMin;
 		terrain.Ly = yMax - yMin;
 		terrain.dx = (Nx > 0) ? terrain.Lx / Nx : 0;
 		terrain.dy = (Ny > 0) ? terrain.Ly / Ny : 0;
-		terrain.zMin = 0.0;
-		terrain.zMax = 0.0;
-		terrain.z.resize(terrain.Nx * terrain.Ny, 0.0);
+		terrain.zMin = zVal;
+		terrain.zMax = zVal;
+		terrain.z.assign(terrain.Nx * terrain.Ny, zVal);
 		return terrain;
 	}
 

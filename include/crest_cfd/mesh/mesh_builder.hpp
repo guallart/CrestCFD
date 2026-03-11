@@ -219,24 +219,95 @@ class MeshBuilder {
 		return mesh;
 	}
 
-	static Mesh TerrainMesh(const Terrain &terrain, std::vector<double> heights) {
-		Mesh mesh;
-		std::sort(heights.begin(), heights.end());
+	static Mesh TerrainMesh(const Terrain &terrain, double domainHeight, double firstLayerHeight = 1.0, double growthRate = 1.2,
+							double maxCellHeight = std::numeric_limits<double>::max()) {
+
+		assert(terrain.Nx >= 2 && "Terrain must have at least 2 points in X");
+		assert(terrain.Ny >= 2 && "Terrain must have at least 2 points in Y");
+		assert(terrain.dx > 0.0 && "Terrain dx must be positive");
+		assert(terrain.dy > 0.0 && "Terrain dy must be positive");
+		assert(domainHeight > 0.0 && "domainHeight must be positive");
+		assert(firstLayerHeight > 0.0 && "firstLayerHeight must be positive");
+		assert(firstLayerHeight < domainHeight && "firstLayerHeight must be smaller than domainHeight");
+		assert(firstLayerHeight <= maxCellHeight && "firstLayerHeight must be <= maxCellHeight");
+		assert(growthRate > 1.0 && "growthRate must be greater than 1.0");
+		assert(maxCellHeight > 0.0 && "maxCellHeight must be positive");
+
+		// ── Build vertical offsets ───────────────────────────────────────────
+		// Geometric growth until h >= maxCellHeight, then uniform at maxCellHeight
+		std::vector<double> offsets;
+		offsets.push_back(0.0);
+
+		double h = firstLayerHeight;
+		double z = 0.0;
+		while (z + h < domainHeight) {
+			// Clamp layer height to maxCellHeight — once clamped, stays clamped
+			h = std::min(h, maxCellHeight);
+			z += h;
+			offsets.push_back(z);
+			h *= growthRate; // growth only applies below the cap
+		}
+		offsets.push_back(domainHeight);
+
+		assert(offsets.size() >= 2 && "Not enough layers — increase domainHeight or decrease firstLayerHeight");
+
+		// Find the offset where layers became flat (for blending)
+		double blendOffset = domainHeight;
+		{
+			double hh = firstLayerHeight;
+			double zz = 0.0;
+			while (zz < domainHeight) {
+				if (hh >= maxCellHeight) {
+					blendOffset = zz;
+					break;
+				}
+				zz += hh;
+				hh *= growthRate;
+			}
+		}
+
 		size_t Nx = terrain.Nx;
 		size_t Ny = terrain.Ny;
-		size_t Nz = heights.size() - 1;
+		size_t Nz = offsets.size() - 1;
 
+		assert(Nx * Ny * (Nz + 1) < 100'000'000 && "Vertex count suspiciously large, check inputs");
+		assert((Nx - 1) * (Ny - 1) * Nz < 100'000'000 && "Cell count suspiciously large, check inputs");
+
+		// ── Mesh allocation ──────────────────────────────────────────────────
+		Mesh mesh;
 		mesh.cells.reserve((Nx - 1) * (Ny - 1) * Nz);
 		mesh.vertices.reserve(Nx * Ny * (Nz + 1));
 
 		auto v_idx = [&](size_t i, size_t j, size_t k) { return i + j * Nx + k * Nx * Ny; };
 
-		// Generate ALL vertices, snapping those below ground up to the terrain surface
+		// ── Blending function ────────────────────────────────────────────────
+		// At offsets below blendOffset: terrain following (sigma = 1)
+		// At offsets above blendOffset: flat layers      (sigma = 0)
+		// Smooth cubic transition in between
+		auto sigma = [&](double offset) -> double {
+			if (blendOffset <= 0.0 || offset >= blendOffset)
+				return 0.0;
+			double s = 1.0 - offset / blendOffset;
+			return s * s * (3.0 - 2.0 * s); // smoothstep
+		};
+
+		// ── Compute mean elevation for flat reference surface ────────────────
+		double meanElevation = 0.0;
+		for (size_t j = 0; j < Ny; ++j)
+			for (size_t i = 0; i < Nx; ++i)
+				meanElevation += terrain.getElevation(i, j);
+		meanElevation /= static_cast<double>(Nx * Ny);
+
+		// ── Generate vertices ────────────────────────────────────────────────
 		for (size_t k = 0; k < Nz + 1; ++k) {
+			double offset = offsets[k];
+			double flatZ = meanElevation + offset;
+			double blend = sigma(offset);
+
 			for (size_t j = 0; j < Ny; ++j) {
 				for (size_t i = 0; i < Nx; ++i) {
 					double elevation = terrain.getElevation(i, j);
-					double z = std::max(heights[k], elevation);
+					double z = flatZ + blend * (elevation - meanElevation);
 
 					Vector v(terrain.xMin + i * terrain.dx, terrain.yMin + j * terrain.dy, z);
 					v.setId(mesh.vertices.size());
@@ -245,7 +316,9 @@ class MeshBuilder {
 			}
 		}
 
+		// ── Face insertion helper ────────────────────────────────────────────
 		std::unordered_map<Face, size_t> faceMap;
+		faceMap.reserve(6 * (Nx - 1) * (Ny - 1) * Nz);
 
 		auto addFaceToMesh = [&](size_t cellId, const std::vector<size_t> &vIds, FaceType borderType) {
 			Face newFace = (vIds.size() == 3) ? Face(mesh.vertices[vIds[0]], mesh.vertices[vIds[1]], mesh.vertices[vIds[2]])
@@ -269,12 +342,11 @@ class MeshBuilder {
 			}
 		};
 
-		// Helper: returns true if a lateral face is fully collapsed (zero height, no volume contribution)
 		auto isCollapsedLateral = [&](size_t bot0, size_t bot1, size_t top0, size_t top1) {
 			return mesh.vertices[top0].z <= mesh.vertices[bot0].z && mesh.vertices[top1].z <= mesh.vertices[bot1].z;
 		};
 
-		// Build Cells
+		// ── Build cells ──────────────────────────────────────────────────────
 		for (size_t k = 0; k < Nz; ++k) {
 			for (size_t j = 0; j < Ny - 1; ++j) {
 				for (size_t i = 0; i < Nx - 1; ++i) {
@@ -287,7 +359,6 @@ class MeshBuilder {
 					size_t v6 = v_idx(i + 1, j + 1, k + 1);
 					size_t v7 = v_idx(i, j + 1, k + 1);
 
-					// Skip cells that are entirely compressed underground (zero volume)
 					if (mesh.vertices[v4].z <= mesh.vertices[v0].z && mesh.vertices[v5].z <= mesh.vertices[v1].z &&
 						mesh.vertices[v6].z <= mesh.vertices[v2].z && mesh.vertices[v7].z <= mesh.vertices[v3].z) {
 						continue;
@@ -303,28 +374,17 @@ class MeshBuilder {
 					FaceType sType = (j == 0) ? FaceType::South : FaceType::Interior;
 					FaceType nType = (j == Ny - 2) ? FaceType::North : FaceType::Interior;
 
-					// Lateral faces: only add if not fully collapsed by terrain clamping
-					// West
 					if (!isCollapsedLateral(v0, v3, v4, v7))
 						addFaceToMesh(cell.id, {v0, v4, v7, v3}, wType);
-
-					// East
 					if (!isCollapsedLateral(v1, v2, v5, v6))
 						addFaceToMesh(cell.id, {v1, v2, v6, v5}, eType);
-
-					// South
 					if (!isCollapsedLateral(v0, v1, v4, v5))
 						addFaceToMesh(cell.id, {v0, v1, v5, v4}, sType);
-
-					// North
 					if (!isCollapsedLateral(v3, v2, v7, v6))
 						addFaceToMesh(cell.id, {v3, v7, v6, v2}, nType);
 
-					// Top face (always a flat quad at the layer boundary)
 					addFaceToMesh(cell.id, {v4, v5, v6, v7}, FaceType::Top);
 
-					// Bottom face: triangulate consistently using shorter diagonal
-					// to avoid non-planar quad artifacts on terrain-snapped cells
 					double diag02 = (mesh.vertices[v2] - mesh.vertices[v0]).norm();
 					double diag13 = (mesh.vertices[v3] - mesh.vertices[v1]).norm();
 
@@ -346,16 +406,14 @@ class MeshBuilder {
 			cell.build(mesh.vertices, mesh.faces);
 		}
 
-		// Create Ghost Cells for all boundary faces
+		// ── Ghost cells ──────────────────────────────────────────────────────
 		for (size_t fIdx = 0; fIdx < mesh.faces.size(); ++fIdx) {
 			Face &f = mesh.faces[fIdx];
 			if (f.cellL != ID_NONE && f.cellR != ID_NONE)
 				continue;
 
-			// Exposed interior faces are terrain cliff walls — treat as Terrain boundary
-			if (f.type == FaceType::Interior) {
+			if (f.type == FaceType::Interior)
 				f.type = FaceType::Bottom;
-			}
 
 			bool isLeftMissing = (f.cellL == ID_NONE);
 			size_t innerIdx = isLeftMissing ? f.cellR : f.cellL;

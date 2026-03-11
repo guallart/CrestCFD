@@ -15,9 +15,12 @@ struct SimulationConfig {
 	OutputFormat outputFormat;
 };
 
-void logConfig(const SimulationConfig &config)
+void logInfo(const SimulationConfig &config, const Mesh &mesh)
 {
 	std::cout << std::format("Simulation:               {}\n", config.outputPrefix);
+	std::cout << std::format("Number of cells:          {}\n", mesh.getCells().size());
+	std::cout << std::format("Number of ghost cells:    {}\n", mesh.getGhostCells().size());
+	std::cout << std::format("Number of faces:          {}\n", mesh.faces.size());
 	std::cout << std::format("End time:                 {}\n", config.endTime);
 	std::cout << std::format("File output interval:     {}\n", config.outputInterval);
 	std::cout << std::format("Console output interval:  {}\n", config.consoleOutputInterval);

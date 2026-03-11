@@ -52,14 +52,9 @@ class VelocityInletBC {
   public:
 	VelocityInletBC(std::function<Vector(const Vector &)> fn) : velocityFn(fn) {}
 
-	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const {
+	void apply(Cell &ghostCell, const Cell &, const Face &) const {
 		Vector vel = velocityFn(ghostCell.center);
-		ghostCell.U.rho = innerCell.U.rho;
-		ghostCell.U.ru = ghostCell.U.rho * vel.x;
-		ghostCell.U.rv = ghostCell.U.rho * vel.y;
-		ghostCell.U.rw = ghostCell.U.rho * vel.z;
-		ghostCell.U.E = ghostCell.U.getEnergy(innerCell.U.getPressure());
-		ghostCell.U.rphi = 0.0;
+		ghostCell.U = adiabaticEqWithVelocityInit(ghostCell.center, vel);
 	}
 };
 
@@ -78,15 +73,8 @@ class VelocityInletPhiSourceBC {
 		ghostCell.U.ru = ghostCell.U.rho * velocityIn.x;
 		ghostCell.U.rv = ghostCell.U.rho * velocityIn.y;
 		ghostCell.U.rw = ghostCell.U.rho * velocityIn.z;
-
-		double kineticEnergy = 0.5 * ghostCell.U.rho * velocityIn.normSq();
-		ghostCell.U.E += kineticEnergy;
-
-		if (isActiveAt(ghostCell.center)) {
-			ghostCell.U.rphi = phiValue * ghostCell.U.rho;
-		} else {
-			ghostCell.U.rphi = 0.0;
-		}
+		ghostCell.U.E = ghostCell.U.getEnergy(innerCell.U.getPressure()); // thermal + kinetic
+		ghostCell.U.rphi = isActiveAt(ghostCell.center) ? phiValue * ghostCell.U.rho : 0.0;
 	}
 };
 
@@ -94,9 +82,9 @@ class OutletBC {
   public:
 	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const {
 		ghostCell.U.rho = innerCell.U.rho;
-		ghostCell.U.ru = ghostCell.U.rho * (innerCell.U.ru / innerCell.U.rho);
-		ghostCell.U.rv = ghostCell.U.rho * (innerCell.U.rv / innerCell.U.rho);
-		ghostCell.U.rw = ghostCell.U.rho * (innerCell.U.rw / innerCell.U.rho);
+		ghostCell.U.ru = innerCell.U.ru;
+		ghostCell.U.rv = innerCell.U.rv;
+		ghostCell.U.rw = innerCell.U.rw;
 		ghostCell.U.E = ghostCell.U.getEnergy(innerCell.U.getPressure());
 		ghostCell.U.rphi = innerCell.U.rphi;
 	}
@@ -179,8 +167,8 @@ class NoSlipWallBC {
 
 		double pInner = innerCell.U.getPressure();
 		double dz = ghostCell.center.z - innerCell.center.z;
-		double pGhost = pInner - innerCell.U.rho * GRAVITY * dz;
-
+		double pGhost = std::max(pInner - innerCell.U.rho * GRAVITY * dz, EPSILON);
+		pGhost = std::max(pGhost, 100.0);
 		ghostCell.U.E = ghostCell.U.getEnergy(pGhost);
 	}
 };
