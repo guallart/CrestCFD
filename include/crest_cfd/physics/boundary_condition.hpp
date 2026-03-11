@@ -80,13 +80,16 @@ class VelocityInletPhiSourceBC {
 
 class OutletBC {
   public:
-	void apply(Cell &ghostCell, const Cell &innerCell, const Face &) const {
-		ghostCell.U.rho = innerCell.U.rho;
-		ghostCell.U.ru = innerCell.U.ru;
-		ghostCell.U.rv = innerCell.U.rv;
-		ghostCell.U.rw = innerCell.U.rw;
-		ghostCell.U.E = ghostCell.U.getEnergy(innerCell.U.getPressure());
-		ghostCell.U.rphi = innerCell.U.rphi;
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &f) const {
+		ghostCell.U = innerCell.U;
+		double un = (Vector(innerCell.U.ru, innerCell.U.rv, innerCell.U.rw) / innerCell.U.rho).dot(f.normal);
+		if (un < 0.0) {
+			Vector vel = Vector(innerCell.U.ru, innerCell.U.rv, innerCell.U.rw) / innerCell.U.rho;
+			vel = vel - un * f.normal;
+			ghostCell.U.ru = innerCell.U.rho * vel.x;
+			ghostCell.U.rv = innerCell.U.rho * vel.y;
+			ghostCell.U.rw = innerCell.U.rho * vel.z;
+		}
 	}
 };
 

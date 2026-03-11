@@ -33,7 +33,8 @@ int main() {
 		return Vector(u, 0.0, 0.0);
 	};
 
-	auto meshInitFn = [velocityFn](const Vector &pos) { return adiabaticEqWithVelocityInit(pos, velocityFn(pos)); };
+	// auto meshInitFn = [velocityFn](const Vector &pos) { return adiabaticEqWithVelocityInit(pos, velocityFn(pos)); };
+	auto meshInitFn = [](const Vector &pos) { return Conserved::AdiabaticEq(pos.z); };
 	initializeMesh(meshInitFn, mesh);
 
 	std::unordered_map<FaceType, AnyBC> bcMap;
@@ -41,8 +42,8 @@ int main() {
 	bcMap[FaceType::Bottom] = NoSlipWallBC();
 	bcMap[FaceType::West] = VelocityInletBC(velocityFn);
 	bcMap[FaceType::East] = OutletBC();
-	bcMap[FaceType::North] = SlipWallBC();
-	bcMap[FaceType::South] = SlipWallBC();
+	bcMap[FaceType::North] = OutletBC();
+	bcMap[FaceType::South] = OutletBC();
 	std::vector<BoundaryPatch> boundaryPatches = getBoundaryPatches(bcMap, mesh);
 
 	HLLCSolver riemannSolver;
