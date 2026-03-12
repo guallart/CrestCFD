@@ -152,13 +152,12 @@ void testTerrainMeshConnectivity() {
 
 	double Lz = terrain.zMax - terrain.zMin;
 	size_t Nz = 50;
-	double amplitude = 10.0 * Lz;
+	double domainHeight = 10.0 * Lz;
 	double zMin = terrain.zMin - 10.0;
-	double zMax = zMin + amplitude;
+	double zMax = zMin + domainHeight;
 	double minSpacing = 10.0;
-	auto heights = quadspace(zMin, zMax, Nz, minSpacing);
 
-	Mesh mesh = MeshBuilder::TerrainMesh(terrain, heights);
+	Mesh mesh = MeshBuilder::TerrainMesh(terrain, domainHeight);
 
 	for (const Cell &cell : mesh.getCells()) {
 		assert(cell.id < mesh.cellCount && "Cell ID should be less than cellCount");
@@ -186,28 +185,20 @@ void testTerrainMeshConnectivity() {
 
 void testTerrainMeshCulling() {
 	Terrain terrain;
-	terrain.Nx = 2; // Solo 1 celda en XY (2x2 vértices)
+	terrain.Nx = 2;
 	terrain.Ny = 2;
 	terrain.dx = 1.0;
 	terrain.dy = 1.0;
 	terrain.xMin = 0.0;
 	terrain.yMin = 0.0;
-
-	// Elevación constante: 6.0
 	terrain.z = {6.0, 6.0, 6.0, 6.0};
 
-	// Niveles Z
-	std::vector<double> heights = {0.0, 2.0, 4.0, 8.0, 10.0};
+	double domainHeight = 10.0;
 
-	// Como el terreno está en z=6.0, las capas 0-2 y 2-4 deberían omitirse.
-	// Solo deberían generarse celdas entre el terreno (z=6) y la capa z=8, y entre z=8 y z=10.
-	// Es decir, solo 2 celdas en total.
-
-	Mesh mesh = MeshBuilder::TerrainMesh(terrain, heights);
+	Mesh mesh = MeshBuilder::TerrainMesh(terrain, domainHeight);
 
 	assert(mesh.cellCount == 2 && "Mesh should cull underground cells. Expected 2 cells above z=6.0");
 
-	// Comprobar que los vértices inferiores de la celda más baja están en z=6.0
 	bool foundTerrainBase = false;
 	for (const Vector &v : mesh.vertices) {
 		if (std::abs(v.z - 6.0) < EPSILON) {
@@ -226,10 +217,10 @@ void testTerrainMeshWatertight() {
 	terrain.dy = 1.0;
 	terrain.xMin = 0.0;
 	terrain.yMin = 0.0;
-	terrain.z = {0, 0, 0, 0, 1, 0, 0, 0, 0}; // Terreno con un pico central
+	terrain.z = {0, 0, 0, 0, 1, 0, 0, 0, 0}; 
 
-	std::vector<double> heights = {0.0, 2.0, 4.0};
-	Mesh mesh = MeshBuilder::TerrainMesh(terrain, heights);
+	double domainHeight = 10.0;
+	Mesh mesh = MeshBuilder::TerrainMesh(terrain, domainHeight);
 
 	size_t boundaryFaces = 0;
 	size_t interiorFaces = 0;
@@ -250,7 +241,6 @@ void testTerrainMeshWatertight() {
 		}
 	}
 
-	// Comprobar que se crearon tantas celdas fantasma como caras de contorno
 	size_t ghostCount = mesh.cells.size() - mesh.cellCount;
 	assert(ghostCount == boundaryFaces && "Every boundary face must have exactly one ghost cell attached");
 }
@@ -264,22 +254,16 @@ void testTerrainMeshTotalVolume() {
 	terrain.xMin = 0.0;
 	terrain.yMin = 0.0;
 
-	double Lx = (terrain.Nx - 1) * terrain.dx; // 2.0
-	double Ly = (terrain.Ny - 1) * terrain.dy; // 2.0
+	double Lx = (terrain.Nx - 1) * terrain.dx;
+	double Ly = (terrain.Ny - 1) * terrain.dy;
 
-	// Terreno plano a elevación z = 1.0
 	terrain.z = std::vector<double>(terrain.Nx * terrain.Ny, 1.0);
 
-	std::vector<double> heights = {0.0, 5.0}; // El dominio llega hasta z=5.0
+	double domainHeight = 10.0;
 
-	Mesh mesh = MeshBuilder::TerrainMesh(terrain, heights);
+	Mesh mesh = MeshBuilder::TerrainMesh(terrain, domainHeight);
 
-	// El volumen esperado es el área XY multiplicada por (Top - Altura Terreno)
-	// Area = 2.0 * 2.0 = 4.0
-	// Altura efectiva = 5.0 - 1.0 = 4.0
-	// Volumen total = 16.0
-	double expectedVolume = Lx * Ly * (heights.back() - 1.0);
-
+	double expectedVolume = Lx * Ly * domainHeight;
 	double computedVolume = 0.0;
 	for (const Cell &c : mesh.getCells()) {
 		computedVolume += c.volume;
