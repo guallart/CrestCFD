@@ -27,14 +27,22 @@ int main() {
 	auto velocityFn = [zMin](const Vector &position) -> Vector {
 		constexpr double alpha = 0.3;
 		constexpr double zref = 100.0;
-		constexpr double uref = 10.0;
+		constexpr double uref = 50.0;
 		double z_agl = position.z - zMin;
 		double u = uref * std::pow(std::max(z_agl, 1.0) / zref, alpha);
 		return Vector(u, 0.0, 0.0);
 	};
 
-	// auto meshInitFn = [velocityFn](const Vector &pos) { return adiabaticEqWithVelocityInit(pos, velocityFn(pos)); };
-	auto meshInitFn = [](const Vector &pos) { return Conserved::AdiabaticEq(pos.z); };
+	auto meshInitFn = [velocityFn, zMin](const Vector &pos) {
+		constexpr double z_decay = 10.0;													
+		double z_agl = pos.z - zMin;
+
+		double decay = 1.0 - std::exp(-z_agl / z_decay);
+		Vector vel = velocityFn(pos) * decay;
+
+		return adiabaticEqWithVelocityInit(pos, vel);
+	};
+
 	initializeMesh(meshInitFn, mesh);
 
 	std::unordered_map<FaceType, AnyBC> bcMap;
@@ -51,7 +59,7 @@ int main() {
 	Solver solver(mesh, sourceTerm, riemannSolver, boundaryPatches);
 
 	SimulationConfig config;
-	config.endTime = 5.0;
+	config.endTime = 50.0;
 	config.outputInterval = 0.1;
 	config.consoleOutputInterval = 200;
 	config.outputDirectory = "./runs/atmospheric_flow/";
