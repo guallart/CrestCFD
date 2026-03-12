@@ -1,0 +1,20 @@
+# Primera vez (configura)
+cmake -DCMAKE_BUILD_TYPE=Release -B build
+
+# Compilar todo
+cmake --build build
+
+# Compilar solo un benchmark
+cmake --build build --target cavity_flow
+
+# Ejecutar benchmark (los binarios quedan en build/bin/)
+./build/bin/cavity_flow
+
+# Limpiar
+cmake --build build --target clean
+# o limpieza total:
+rm -rf build
+
+# Modo debug
+cmake -DCMAKE_BUILD_TYPE=Debug -B build
+cmake --build build

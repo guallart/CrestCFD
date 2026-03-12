@@ -3,6 +3,7 @@
 #include "crest_cfd/mesh/cell.hpp"
 #include "crest_cfd/mesh/face.hpp"
 #include "crest_cfd/mesh/mesh.hpp"
+#include "crest_cfd/mesh/mesh_initializer.hpp"
 
 #include <functional>
 #include <limits>
