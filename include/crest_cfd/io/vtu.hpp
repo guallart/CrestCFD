@@ -10,7 +10,10 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <sstream>
+#include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 std::string encodeBase64(const unsigned char *bytes_to_encode, size_t in_len) {
@@ -161,4 +164,186 @@ void saveToVtuBase64(const Mesh &mesh, const std::string &filename) {
 	file << "</VTKFile>\n";
 
 	file.close();
+}
+
+// =============================================================================
+// importStateFromVtu
+// =============================================================================
+// Reads a .vtu file written by saveToVtuBase64() and loads the conserved
+// state (rho, ru, rv, rw, E, rphi) into the normal cells of an already-built
+// mesh (e.g. one returned by importFromMsh).
+//
+// After loading, ghost cells are updated by mirroring their inner cell's state,
+// so the solver can start immediately.
+//
+// Assumptions:
+//   - The VTU was written by saveToVtuBase64() — binary base64, UInt32 header.
+//   - Cell ordering in the VTU matches mesh.getCells() (same .msh export order).
+//   - The mesh already has faces, ghost cells, and Cell::build() called.
+// =============================================================================
+
+namespace vtu_detail {
+
+inline int b64val(char c) {
+	if (c >= 'A' && c <= 'Z')
+		return c - 'A';
+	if (c >= 'a' && c <= 'z')
+		return c - 'a' + 26;
+	if (c >= '0' && c <= '9')
+		return c - '0' + 52;
+	if (c == '+')
+		return 62;
+	if (c == '/')
+		return 63;
+	return -1;
+}
+
+inline std::vector<unsigned char> decodeBase64(const std::string &in) {
+	std::vector<unsigned char> out;
+	out.reserve(in.size() * 3 / 4);
+	int val = 0, bits = -8;
+	for (unsigned char c : in) {
+		int d = b64val(static_cast<char>(c));
+		if (d == -1)
+			continue;
+		val = (val << 6) + d;
+		bits += 6;
+		if (bits >= 0) {
+			out.push_back(static_cast<unsigned char>((val >> bits) & 0xFF));
+			bits -= 8;
+		}
+	}
+	return out;
+}
+
+// Decode a base64 block with a leading UInt32 byte-count header.
+template <typename T> std::vector<T> decodeVtkArray(const std::string &b64) {
+	auto raw = decodeBase64(b64);
+	if (raw.size() < sizeof(uint32_t))
+		throw std::runtime_error("VTU base64 block too short");
+
+	uint32_t payloadBytes = 0;
+	std::memcpy(&payloadBytes, raw.data(), sizeof(uint32_t));
+
+	size_t n = payloadBytes / sizeof(T);
+	std::vector<T> result(n);
+	if (n > 0)
+		std::memcpy(result.data(), raw.data() + sizeof(uint32_t), payloadBytes);
+	return result;
+}
+
+// Extract the value of an XML attribute, e.g. Name="Density" -> "Density"
+inline std::string xmlAttr(const std::string &line, const std::string &attr) {
+	std::string key = attr + "=\"";
+	size_t pos = line.find(key);
+	if (pos == std::string::npos)
+		return "";
+	pos += key.size();
+	size_t end = line.find('"', pos);
+	if (end == std::string::npos)
+		return "";
+	return line.substr(pos, end - pos);
+}
+
+} // namespace vtu_detail
+
+// -----------------------------------------------------------------------------
+inline void importStateFromVtu(const std::string &filename, Mesh &mesh) {
+	std::ifstream in(filename);
+	if (!in.is_open())
+		throw std::runtime_error("Cannot open VTU file: " + filename);
+
+	// Fields we care about — must match the Name="..." written by saveToVtuBase64
+	const std::vector<std::string> wantedFields = {"Density", "Energy", "Phi", "Velocity"};
+
+	std::unordered_map<std::string, std::vector<double>> data;
+
+	// -------------------------------------------------------------------------
+	// Parse DataArray blocks.
+	// saveToVtuBase64 writes the base64 payload on a single line immediately
+	// after the opening <DataArray ...> tag.
+	// -------------------------------------------------------------------------
+	std::string line;
+	while (std::getline(in, line)) {
+		if (line.find("<DataArray") == std::string::npos)
+			continue;
+
+		std::string name = vtu_detail::xmlAttr(line, "Name");
+		if (name.empty())
+			continue;
+
+		bool wanted = std::find(wantedFields.begin(), wantedFields.end(), name) != wantedFields.end();
+		if (!wanted)
+			continue;
+
+		// The base64 payload is on the next line
+		std::string b64line;
+		if (!std::getline(in, b64line))
+			throw std::runtime_error("Unexpected EOF after DataArray tag for: " + name);
+
+		// Trim leading whitespace
+		size_t start = b64line.find_first_not_of(" \t");
+		if (start != std::string::npos)
+			b64line = b64line.substr(start);
+
+		data[name] = vtu_detail::decodeVtkArray<double>(b64line);
+	}
+
+	// -------------------------------------------------------------------------
+	// Validate sizes
+	// -------------------------------------------------------------------------
+	size_t N = mesh.cellCount;
+
+	auto checkSize = [&](const std::string &name, size_t expected) {
+		auto it = data.find(name);
+		if (it == data.end())
+			throw std::runtime_error("Field not found in VTU: " + name);
+		if (it->second.size() != expected)
+			throw std::runtime_error("Field size mismatch for '" + name + "': expected " + std::to_string(expected) + ", got " +
+									 std::to_string(it->second.size()));
+	};
+
+	checkSize("Density", N);
+	checkSize("Energy", N);
+	checkSize("Phi", N);
+	checkSize("Velocity", N * 3); // stored as [Vx0,Vy0,Vz0, Vx1,Vy1,Vz1, ...]
+
+	const auto &density = data["Density"];
+	const auto &energy = data["Energy"];
+	const auto &phi = data["Phi"];
+	const auto &velocity = data["Velocity"];
+
+	// -------------------------------------------------------------------------
+	// Load conserved state into normal cells.
+	// saveToVtuBase64 stored primitive velocities (u = ru/rho), so we
+	// reconstruct the conserved momenta as rho*u.
+	// -------------------------------------------------------------------------
+	for (size_t i = 0; i < N; ++i) {
+		Cell &c = mesh.cells[i];
+
+		double rho = density[i];
+		double u = velocity[i * 3 + 0];
+		double v = velocity[i * 3 + 1];
+		double w = velocity[i * 3 + 2];
+
+		c.U.rho = rho;
+		c.U.ru = rho * u;
+		c.U.rv = rho * v;
+		c.U.rw = rho * w;
+		c.U.E = energy[i];
+		c.U.rphi = phi[i];
+
+		c.prim = c.U.toPrimitive();
+	}
+
+	// -------------------------------------------------------------------------
+	// Propagate state to ghost cells so the first solver step has valid data.
+	// Each ghost stores the index of its inner neighbour in innerCellIdx.
+	// -------------------------------------------------------------------------
+	for (size_t i = N; i < mesh.cells.size(); ++i) {
+		Cell &ghost = mesh.cells[i];
+		const Cell &inner = mesh.cells[ghost.innerCellIdx];
+		ghost.U = inner.U;
+		ghost.prim = inner.prim;
+	}
 }
