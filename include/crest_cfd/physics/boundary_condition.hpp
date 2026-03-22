@@ -177,8 +177,29 @@ class NoSlipWallBC {
 	}
 };
 
+class HydrostaticSlipWallBC {
+  public:
+	void apply(Cell &ghostCell, const Cell &innerCell, const Face &boundaryFace) const {
+		Vector vInner = Vector(innerCell.U.ru, innerCell.U.rv, innerCell.U.rw) / innerCell.U.rho;
+		Vector vGhost = vInner - 2.0 * vInner.dot(boundaryFace.normal) * boundaryFace.normal;
+
+		ghostCell.U.rho = innerCell.U.rho;
+		ghostCell.U.ru = ghostCell.U.rho * vGhost.x;
+		ghostCell.U.rv = ghostCell.U.rho * vGhost.y;
+		ghostCell.U.rw = ghostCell.U.rho * vGhost.z;
+		ghostCell.U.rphi = innerCell.U.rphi;
+
+		double rho_mean = 0.5 * (ghostCell.U.rho + innerCell.U.rho);
+		double dz = ghostCell.center.z - innerCell.center.z;
+		double pInner = innerCell.U.getPressure();
+		double pGhost = pInner - rho_mean * GRAVITY * dz;
+
+		ghostCell.U.E = ghostCell.U.getEnergy(pGhost);
+	}
+};
+
 using AnyBC = std::variant<SlipWallBC, UniformVelocityInletBC, OutletBC, PeriodicBC, VelocityInletBC, VelocityInletPhiSourceBC,
-						   NoSlipWallBC, MovingWallBC>;
+						   NoSlipWallBC, MovingWallBC, HydrostaticSlipWallBC>;
 
 struct BoundaryPatch {
 	std::string name;

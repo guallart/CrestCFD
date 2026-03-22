@@ -42,6 +42,7 @@ set(BENCHMARKS
   taylor_green
   atmospheric_flow
   couette
+  rayleigh_benard
 )
 
 foreach(bench IN LISTS BENCHMARKS)

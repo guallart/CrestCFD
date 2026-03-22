@@ -2,9 +2,9 @@ import cv2
 import os
 import glob
 
-FRAMES_DIR = "../runs/kelvin_helmholtz_imgs/"
-VIDEO_NAME = "../runs/kelvin_helmholtz_imgs/kelvin_helmholtz.mp4"
-FPS = 24
+FRAMES_DIR = "../runs/rayleigh_benard_imgs/"
+VIDEO_NAME = "../runs/rayleigh_benard.mp4"
+FPS = 60
 
 search_path = os.path.join(FRAMES_DIR, "*.png")
 images = sorted(glob.glob(search_path))

@@ -1,9 +1,12 @@
 from paraview.simple import *
 import os
 
+import paraview
+paraview.options.offscreen = True
 
-PVD_FILE = "../runs/kelvin_helmholtz/kelvin_helmholtz.pvd"
-OUTPUT_DIR = "../runs/kelvin_helmholtz_imgs/"
+
+PVD_FILE = "../runs/rayleigh_benard/rayleigh_benard.pvd"
+OUTPUT_DIR = "../runs/rayleigh_benard_imgs/"
 MAGNITUDE = "Density"
 RESOLUTION = [1080, 1920]
 
@@ -36,7 +39,7 @@ scalarBar.LabelFontSize = 24
 scalarBar.ScalarBarThickness = 24 
 scalarBar.Orientation = 'Horizontal'
 scalarBar.WindowLocation = 'Any Location'
-scalarBar.Position = [0.2, 0.2]
+scalarBar.Position = [0.2, 0.15]
 scalarBar.ScalarBarLength = 0.6 
 
 annotateTime = AnnotateTimeFilter(registrationName='TimeLabel', Input=reader)
@@ -49,7 +52,7 @@ timeDisplay.FontSize = 32
 
 
 titleText = Text(registrationName='MainTitle')
-titleText.Text = 'Kelvin-Helmholtz instability'
+titleText.Text = 'Rayleigh-Bénard Convection'
 titleDisplay = Show(titleText, renderView)
 titleDisplay.FontSize = 45
 titleDisplay.Color = [1.0, 1.0, 1.0]
